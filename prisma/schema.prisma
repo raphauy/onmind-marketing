@@ -48,6 +48,20 @@ model InstagramPublish {
   createdAt   DateTime @default(now())
 }
 
+// Token de acceso de Instagram (Graph API). Singleton: una sola fila, id "singleton".
+// El token long-lived dura 60 días; el cron /api/cron/refresh-instagram-token lo
+// renueva semanalmente y reescribe acá. Persistirlo en DB (y no solo en env) es lo
+// que permite renovarlo en runtime. La env INSTAGRAM_ACCESS_TOKEN queda como
+// semilla/fallback de bootstrap (ver scripts/seed-instagram-token.ts).
+model InstagramToken {
+  id          String   @id @default("singleton")
+  accessToken String
+  expiresAt   DateTime
+  refreshedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
 // ── Motor de Contenido ─────────────────────────────────────────
 
 // Template: receta fija para generar una imagen.

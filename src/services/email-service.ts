@@ -415,3 +415,58 @@ export async function sendNoPublicationTomorrowEmail(
   }
   console.log(`[sendNoPublicationTomorrowEmail] sent id=${data?.id}`)
 }
+
+interface SendInstagramTokenAlertInput {
+  to: string[]
+  error: string
+}
+
+// Alerta interna: el cron no pudo renovar el token de Instagram (típicamente
+// porque ya venció). Email simple de texto, sin componente React: es una alerta
+// operativa, no una pieza de producto.
+export async function sendInstagramTokenAlertEmail(
+  input: SendInstagramTokenAlertInput
+): Promise<void> {
+  if (input.to.length === 0) return
+  const { filtered: to, muted } = filterMuted(input.to)
+  if (muted.length > 0) {
+    console.log(`[sendInstagramTokenAlertEmail] muted: ${muted.join(', ')}`)
+  }
+  if (to.length === 0) return
+
+  const subject = 'Instagram: falló la renovación automática del token'
+  const body =
+    'No se pudo renovar el token de acceso de Instagram automáticamente.\n\n' +
+    `Error: ${input.error}\n\n` +
+    'Probablemente el token venció. Generá uno nuevo en el dashboard de Meta ' +
+    '(Casos de uso → Configuración de la API con inicio de sesión de Instagram → ' +
+    'Generar tokens de acceso), pegalo en INSTAGRAM_ACCESS_TOKEN y corré ' +
+    'scripts/seed-instagram-token.ts. Mientras tanto, la publicación a Instagram ' +
+    'va a fallar.'
+
+  if (process.env.NODE_ENV === 'development') {
+    console.log('\n[sendInstagramTokenAlertEmail] (dev mode, not sending)')
+    console.log(`  to: ${input.to.join(', ')}`)
+    console.log(`  error: ${input.error}`)
+    return
+  }
+
+  if (!process.env.RESEND_API_KEY) {
+    console.error('[sendInstagramTokenAlertEmail] RESEND_API_KEY is not set')
+    return
+  }
+
+  const fromEmail = process.env.EMAIL_FROM || 'noreply@onmindcrm.com'
+  const { data, error } = await resend.emails.send({
+    from: fromEmail,
+    to,
+    subject,
+    text: body,
+  })
+
+  if (error) {
+    console.error('[sendInstagramTokenAlertEmail] Resend error:', error)
+    return
+  }
+  console.log(`[sendInstagramTokenAlertEmail] sent id=${data?.id}`)
+}

@@ -1,14 +1,88 @@
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 
 const GRAPH_API_BASE = "https://graph.instagram.com/v22.0";
 
-function getConfig() {
-  const accessToken = process.env.INSTAGRAM_ACCESS_TOKEN;
-  const userId = process.env.INSTAGRAM_USER_ID;
-  if (!accessToken || !userId) {
-    throw new Error("Faltan variables de entorno: INSTAGRAM_ACCESS_TOKEN o INSTAGRAM_USER_ID");
+const TOKEN_SINGLETON_ID = "singleton";
+
+// El access token se persiste en DB (tabla InstagramToken) para que el cron de
+// refresh pueda renovarlo en runtime — algo que una env var no permite. La env
+// INSTAGRAM_ACCESS_TOKEN queda solo como semilla/fallback de bootstrap, antes de
+// que exista la fila en DB (ver scripts/seed-instagram-token.ts).
+async function getAccessToken(): Promise<string> {
+  // Si la tabla todavía no existe (código deployado antes de `prisma db push`),
+  // caemos al fallback de env en vez de romper. Cualquier otro error de DB
+  // (conexión, etc.) sí se propaga — no lo enmascaramos.
+  let record: Awaited<
+    ReturnType<typeof prisma.instagramToken.findUnique>
+  > = null;
+  try {
+    record = await prisma.instagramToken.findUnique({
+      where: { id: TOKEN_SINGLETON_ID },
+    });
+  } catch (e) {
+    const tableMissing =
+      e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2021";
+    if (!tableMissing) throw e;
   }
+  if (record?.accessToken) return record.accessToken;
+
+  const envToken = process.env.INSTAGRAM_ACCESS_TOKEN;
+  if (envToken) return envToken;
+
+  throw new Error(
+    "No hay token de Instagram: ni fila en InstagramToken ni INSTAGRAM_ACCESS_TOKEN"
+  );
+}
+
+async function getConfig() {
+  const userId = process.env.INSTAGRAM_USER_ID;
+  if (!userId) {
+    throw new Error("Falta la variable de entorno INSTAGRAM_USER_ID");
+  }
+  const accessToken = await getAccessToken();
   return { accessToken, userId };
+}
+
+// Renueva el token long-lived (lo extiende otros 60 días) y lo persiste en DB.
+// Meta exige que el token a refrescar tenga >24h de vida y no esté vencido; por eso
+// lo dispara un cron semanal y no en cada request. Si el token YA venció, esta
+// llamada falla: hay que regenerar uno nuevo a mano en el dashboard de Meta y
+// re-sembrarlo (scripts/seed-instagram-token.ts).
+export async function refreshInstagramToken(): Promise<{ expiresAt: Date }> {
+  const currentToken = await getAccessToken();
+
+  const res = await fetch(
+    `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${currentToken}`
+  );
+  const data = await res.json();
+
+  if (!res.ok || !data.access_token || typeof data.expires_in !== "number") {
+    console.error(
+      "[Instagram] Error refrescando token:",
+      JSON.stringify(data.error || data)
+    );
+    throw new Error(
+      data.error?.message || "Respuesta inválida al refrescar el token de Instagram"
+    );
+  }
+
+  const expiresAt = new Date(Date.now() + data.expires_in * 1000);
+  await prisma.instagramToken.upsert({
+    where: { id: TOKEN_SINGLETON_ID },
+    create: {
+      id: TOKEN_SINGLETON_ID,
+      accessToken: data.access_token,
+      expiresAt,
+    },
+    update: {
+      accessToken: data.access_token,
+      expiresAt,
+      refreshedAt: new Date(),
+    },
+  });
+
+  return { expiresAt };
 }
 
 // --- Profile ---
@@ -25,7 +99,7 @@ export type InstagramProfile = {
 };
 
 export async function getProfile(): Promise<InstagramProfile> {
-  const { accessToken, userId } = getConfig();
+  const { accessToken, userId } = await getConfig();
 
   const res = await fetch(
     `${GRAPH_API_BASE}/${userId}?fields=username,name,biography,profile_picture_url,followers_count,follows_count,media_count,website&access_token=${accessToken}`
@@ -81,7 +155,7 @@ async function graphPost(
   fallbackError: string,
   { retryTransient = false }: { retryTransient?: boolean } = {}
 ): Promise<{ id: string }> {
-  const { accessToken } = getConfig();
+  const { accessToken } = await getConfig();
   const maxAttempts = retryTransient ? MAX_POST_ATTEMPTS : 1;
   let lastError = fallbackError;
 
@@ -115,7 +189,7 @@ async function graphPost(
 async function createMediaContainer(
   body: Record<string, unknown>
 ): Promise<string> {
-  const { userId } = getConfig();
+  const { userId } = await getConfig();
   // Idempotente: reintentamos ante baches transitorios de Meta (donde más fallan).
   const data = await graphPost(
     `${userId}/media`,
@@ -127,7 +201,7 @@ async function createMediaContainer(
 }
 
 async function publishMediaContainer(creationId: string): Promise<string> {
-  const { userId } = getConfig();
+  const { userId } = await getConfig();
   // Un solo intento a propósito: media_publish no es idempotente (ver graphPost).
   const data = await graphPost(
     `${userId}/media_publish`,
@@ -181,7 +255,7 @@ async function waitForMediaReady(
   containerId: string,
   opts: WaitOptions = {}
 ): Promise<void> {
-  const { accessToken } = getConfig();
+  const { accessToken } = await getConfig();
   const maxAttempts = opts.maxAttempts ?? 10;
   const delayMs = opts.delayMs ?? 2000;
   const label = opts.mediaLabel ?? "imagen";

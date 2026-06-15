@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getPublishedAndScheduledPieces } from "@/services/piece-service";
-import { getProfile } from "@/services/instagram-service";
+import { getProfile, type InstagramProfile } from "@/services/instagram-service";
 import { Badge } from "@/components/ui/badge";
 import { formatScheduledBadge } from "@/lib/dates";
 import { MEDIA_ICON, getMediaType } from "@/lib/piece-media";
@@ -13,14 +13,33 @@ const STATUS_BADGE: Record<string, { label: string; color: string }> = {
 };
 
 export default async function InstagramPage() {
-  const [pieces, profile] = await Promise.all([
-    getPublishedAndScheduledPieces(),
-    getProfile(),
-  ]);
+  const pieces = await getPublishedAndScheduledPieces();
+
+  // El perfil depende del token de Instagram, que puede vencer. Si falla, no
+  // tumbamos la página: mostramos un aviso y el grid de piezas igual.
+  let profile: InstagramProfile | null = null;
+  try {
+    profile = await getProfile();
+  } catch (e) {
+    // No tumbamos la página; logueamos el motivo real (token vencido, red, etc.)
+    // para diagnóstico — el banner al usuario es genérico a propósito.
+    console.error("[InstagramPage] no se pudo cargar el perfil:", e);
+    profile = null;
+  }
 
   return (
     <div className="-m-6 py-6 px-6 bg-gray-50 min-h-full">
       <div className="mx-auto max-w-[700px] border border-gray-200 rounded-lg bg-white overflow-hidden">
+        {!profile && (
+          <div className="bg-amber-50 border-b border-amber-200 px-4 py-3 text-sm text-amber-800">
+            <span className="font-semibold">Instagram desconectado.</span> No se pudo
+            leer el perfil; probablemente venció el token de acceso. El grid de piezas
+            se sigue mostrando, pero para ver el perfil y publicar generá un token nuevo
+            en Meta y corré <code className="text-xs">scripts/seed-instagram-token.ts</code>.
+          </div>
+        )}
+        {profile && (
+        <>
         {/* Header */}
         <div className="bg-white border-b border-gray-100 px-4 py-2 flex items-center justify-between">
           <div className="flex items-center gap-1">
@@ -94,6 +113,8 @@ export default async function InstagramPage() {
             </button>
           </div>
         </div>
+        </>
+        )}
 
         {/* Tabs */}
         <div className="flex border-b border-gray-200 mt-2">
