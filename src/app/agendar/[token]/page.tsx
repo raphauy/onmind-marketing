@@ -116,8 +116,11 @@ export default async function AgendarPage({
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-svh bg-muted/30 flex flex-col">
-      <header className="px-6 py-4 border-b bg-white">
-        <OnMindLogo className="h-7" color="#007056" />
+      <header className="px-6 py-4 border-b bg-background">
+        <OnMindLogo
+          className="h-7 text-[#007056] dark:text-[#00AB89]"
+          color="currentColor"
+        />
       </header>
       <main className="flex-1 flex items-start justify-center px-4 py-8">
         <div className="w-full max-w-xl">{children}</div>
@@ -130,5 +133,5 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 function Card({ children }: { children: React.ReactNode }) {
-  return <div className="bg-white border rounded-lg p-6 shadow-xs">{children}</div>
+  return <div className="bg-card border rounded-lg p-6 shadow-xs">{children}</div>
 }
