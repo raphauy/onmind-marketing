@@ -94,6 +94,7 @@ export default async function LeadDetailPage({
           0,
           differenceInCalendarDays(new Date(), lead.updatedAt)
         ),
+        triggerState: activeFollowUp.triggerState,
       }
     : null
 

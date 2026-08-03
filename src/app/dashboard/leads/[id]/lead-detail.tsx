@@ -50,6 +50,7 @@ import {
   LEAD_STATUS_ORDER,
   LeadStatusBadge,
 } from "@/components/lead-status-badge"
+import { followUpCopy } from "@/lib/leads-config"
 import {
   addNoteAction,
   changeOwnerAction,
@@ -100,7 +101,11 @@ export type BookingInfo = {
   calendarUrl: string | null
 }
 
-export type FollowUpInfo = { id: string; daysSince: number }
+export type FollowUpInfo = {
+  id: string
+  daysSince: number
+  triggerState: LeadStatus
+}
 
 export function LeadDetail({
   lead,
@@ -516,7 +521,7 @@ function relevantActionsForStatus(status: LeadStatus): ActionGroup[] {
       ]
     case "CUSTOMER":
       return [
-        { label: "Check-in mitad del primer mes", purpose: "CHECKIN_CUSTOMER_MONTH_1", requiresBookingLink: false },
+        { label: "Check-in de primer mes cumplido", purpose: "CHECKIN_CUSTOMER_MONTH_1", requiresBookingLink: false },
       ]
     default:
       return []
@@ -587,14 +592,14 @@ function FollowUpBanner({
     })
   }
 
-  const dayLabel = followUp.daysSince === 1 ? "1 día" : `${followUp.daysSince} días`
+  const copy = followUpCopy(followUp.triggerState, followUp.daysSince)
 
   return (
     <section className="border rounded-lg p-4 bg-amber-50 border-amber-200 mb-6 flex items-center justify-between gap-3 flex-wrap">
       <div className="flex items-center gap-2 text-amber-900 text-sm">
         <Clock className="w-4 h-4" />
         <span className="font-medium">
-          Necesita seguimiento · {dayLabel} sin movimiento
+          {copy.title} · {copy.detail}
         </span>
       </div>
       <Button

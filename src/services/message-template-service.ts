@@ -62,13 +62,13 @@ Si querés arrancamos cuando te quede cómodo.`,
   },
   CHECKIN_CUSTOMER_MONTH_1: {
     EMAIL: {
-      subject: "¿Cómo va con OnMind?",
-      body: `Hola {nombre}, vamos por la mitad del primer mes con OnMind. ¿Cómo lo estás viendo?
+      subject: "¿Cómo fue el primer mes con OnMind?",
+      body: `Hola {nombre}, ya se cumplió el primer mes con OnMind. ¿Cómo lo estás viendo?
 
 Cualquier ajuste o duda me decís y lo vemos.`,
     },
     WHATSAPP: {
-      body: `Hola {nombre}, vamos por la mitad del primer mes con OnMind. ¿Cómo lo estás viendo? Cualquier ajuste me decís.`,
+      body: `Hola {nombre}, ya se cumplió el primer mes con OnMind. ¿Cómo lo estás viendo? Cualquier ajuste me decís.`,
     },
   },
 }
@@ -77,7 +77,7 @@ export const PURPOSE_LABEL: Record<MessageTemplatePurpose, string> = {
   BOOKING_LINK: "Link de booking",
   FOLLOWUP_CONTACTED: "Follow-up · Contactado sin respuesta",
   FOLLOWUP_DEMO_DONE: "Follow-up · Demo realizada sin avanzar",
-  CHECKIN_CUSTOMER_MONTH_1: "Check-in cliente · Mitad del primer mes",
+  CHECKIN_CUSTOMER_MONTH_1: "Check-in cliente · Primer mes cumplido",
 }
 
 // Etiqueta corta para tabs / chips, donde el espacio es escaso.
@@ -96,7 +96,7 @@ export const PURPOSE_DESCRIPTION: Record<MessageTemplatePurpose, string> = {
   FOLLOWUP_DEMO_DONE:
     "Para leads que ya hicieron la demo y todavía no avanzaron.",
   CHECKIN_CUSTOMER_MONTH_1:
-    "Mensaje amistoso a mitad del primer mes como cliente, para ver cómo va.",
+    "Mensaje amistoso cuando el cliente cumple el primer mes, para ver cómo va.",
 }
 
 export const PURPOSE_ORDER: MessageTemplatePurpose[] = [

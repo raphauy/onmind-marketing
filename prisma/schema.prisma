@@ -255,6 +255,12 @@ model Lead {
   // Si vuelve a un estado anterior y avanza de nuevo, NO se resetea.
   trialStartedAt DateTime?
 
+  // Fecha en que pasó a CUSTOMER por primera vez. Mismo criterio que
+  // trialStartedAt: no se resetea si vuelve atrás y avanza de nuevo.
+  // Sirve de ancla del check-in del primer mes para los leads que entraron
+  // directo a Cliente sin pasar por Primer mes (ver CUSTOMER_CHECKIN).
+  customerSince DateTime?
+
   activities LeadActivity[]
   followUps  LeadFollowUp[]
 

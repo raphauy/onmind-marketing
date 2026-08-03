@@ -5,77 +5,130 @@ import {
   LeadStatus,
 } from "@prisma/client"
 import {
+  CUSTOMER_CHECKIN,
   FOLLOWUP_RULES,
   FOLLOWUP_TRIGGER_STATES,
+  followUpCopy,
 } from "@/lib/leads-config"
 import { sendLeadNeedsFollowUpEmail } from "@/services/email-service"
 import { addSystemActivity } from "@/services/lead-service"
 
-// Escanea leads en estados con regla de follow-up. Crea LeadFollowUp para
-// los que cumplan umbral y no tengan uno activo. Notifica por email al owner.
+type Candidate = {
+  id: string
+  name: string
+  updatedAt: Date
+  owner: { id: string; name: string | null; email: string } | null
+}
+
+// Escanea las dos fuentes de aviso: leads que se enfriaron en el pipeline y
+// clientes que cumplen el primer mes. Crea el LeadFollowUp y notifica al owner.
 // Retorna estadísticas para el cron.
 export async function scanAndCreateFollowUps(now: Date = new Date()) {
   let created = 0
   let notified = 0
 
+  const record = async (lead: Candidate, triggerState: LeadStatus) => {
+    const followUp = await prisma.leadFollowUp.create({
+      data: { leadId: lead.id, triggerState, dueAt: now },
+    })
+    created++
+
+    const daysSince = differenceInCalendarDays(now, lead.updatedAt)
+    const statusLabel = getStatusLabelEs(triggerState)
+    const copy = followUpCopy(triggerState, daysSince, `estado ${statusLabel}`)
+    await addSystemActivity(lead.id, `${copy.title} (automático): ${copy.detail}`)
+
+    if (!lead.owner?.email) return
+    try {
+      await sendLeadNeedsFollowUpEmail({
+        to: [lead.owner.email],
+        leadId: lead.id,
+        leadName: lead.name,
+        title: copy.title,
+        detail: copy.detail,
+        intro: copy.intro,
+        ownerName: lead.owner.name || lead.owner.email,
+      })
+      await prisma.leadFollowUp.update({
+        where: { id: followUp.id },
+        data: { notifiedAt: new Date() },
+      })
+      notified++
+    } catch (e) {
+      console.error("[scanAndCreateFollowUps] notify error:", e)
+    }
+  }
+
+  const ownerSelect = {
+    owner: { select: { id: true, name: true, email: true } },
+  }
+
+  // 1. Leads fríos: en el triggerState desde antes del cutoff y sin follow-up
+  // activo para ese estado. Los ya resueltos no cuentan, así que si el lead se
+  // vuelve a quedar quieto el aviso reaparece.
   for (const triggerState of FOLLOWUP_TRIGGER_STATES) {
     const rule = FOLLOWUP_RULES[triggerState]
     if (!rule) continue
 
-    const cutoff = subDays(now, rule.daysSinceUpdate)
-
-    // Leads candidatos: están en el triggerState desde antes del cutoff y no
-    // tienen follow-up activo para ese estado.
     const candidates = await prisma.lead.findMany({
       where: {
         status: triggerState,
-        updatedAt: { lt: cutoff },
-        followUps: {
-          none: { triggerState, resolvedAt: null },
-        },
+        updatedAt: { lt: subDays(now, rule.daysSinceUpdate) },
+        followUps: { none: { triggerState, resolvedAt: null } },
       },
-      include: {
-        owner: { select: { id: true, name: true, email: true } },
-      },
+      include: ownerSelect,
     })
 
-    for (const lead of candidates) {
-      const followUp = await prisma.leadFollowUp.create({
-        data: {
-          leadId: lead.id,
-          triggerState,
-          dueAt: now,
+    for (const lead of candidates) await record(lead, triggerState)
+  }
+
+  // 2. Check-in del primer mes: clientes cuyo inicio cae dentro de la ventana
+  // y que nunca tuvieron este follow-up (ni activo ni resuelto: es único).
+  // Los clientes sin ancla (ni trialStartedAt ni customerSince) quedan fuera
+  // por construcción, que es lo que corresponde para los clientes viejos.
+  const windowEnd = subDays(now, CUSTOMER_CHECKIN.daysSinceStart)
+  const windowStart = subDays(windowEnd, CUSTOMER_CHECKIN.windowDays)
+  const dueForCheckIn = await prisma.lead.findMany({
+    where: {
+      status: "CUSTOMER",
+      followUps: { none: { triggerState: "CUSTOMER" } },
+      OR: [
+        { trialStartedAt: { gte: windowStart, lte: windowEnd } },
+        {
+          trialStartedAt: null,
+          customerSince: { gte: windowStart, lte: windowEnd },
         },
-      })
-      created++
+      ],
+    },
+    include: ownerSelect,
+  })
 
-      const daysSince = differenceInCalendarDays(now, lead.updatedAt)
-      const statusLabel = getStatusLabelEs(triggerState)
-      await addSystemActivity(
-        lead.id,
-        `Follow-up automático: lead lleva ${daysSince} días sin movimiento en estado ${statusLabel}`
-      )
+  for (const lead of dueForCheckIn) await record(lead, "CUSTOMER")
 
-      if (lead.owner?.email) {
-        try {
-          await sendLeadNeedsFollowUpEmail({
-            to: [lead.owner.email],
-            leadId: lead.id,
-            leadName: lead.name,
-            statusLabel,
-            daysSinceUpdate: daysSince,
-            ownerName: lead.owner.name || lead.owner.email,
-          })
-          await prisma.leadFollowUp.update({
-            where: { id: followUp.id },
-            data: { notifiedAt: new Date() },
-          })
-          notified++
-        } catch (e) {
-          console.error("[scanAndCreateFollowUps] notify error:", e)
-        }
-      }
-    }
+  // Clientes que pasaron la ventana sin que el check-in llegara a salir: la
+  // tarjeta se movió a Cliente tarde, o el cron no corrió esos días. No se
+  // dispara igual (el saludo llegaría fuera de tiempo), pero queda en los logs
+  // para no perderlo en silencio. Se avisa sólo mientras es reciente: si no,
+  // cada cliente vencido ensuciaría el log del cron para siempre.
+  const missedFrom = subDays(windowStart, CUSTOMER_CHECKIN.windowDays)
+  const missedRange = { gte: missedFrom, lt: windowStart }
+  const missed = await prisma.lead.findMany({
+    where: {
+      status: "CUSTOMER",
+      followUps: { none: { triggerState: "CUSTOMER" } },
+      OR: [
+        { trialStartedAt: missedRange },
+        { trialStartedAt: null, customerSince: missedRange },
+      ],
+    },
+    select: { id: true, name: true },
+  })
+  if (missed.length > 0) {
+    console.log(
+      `[scanAndCreateFollowUps] check-in de primer mes vencido sin enviar: ${missed
+        .map((l) => `${l.name} (${l.id})`)
+        .join(", ")}`
+    )
   }
 
   return { created, notified }
@@ -90,6 +143,17 @@ export async function markResolvedForLead(
   await prisma.leadFollowUp.updateMany({
     where: { leadId, resolvedAt: null },
     data: { resolvedAt: new Date(), resolvedBy },
+  })
+}
+
+// Reinicia el cooldown del lead (lead.updatedAt) al resolver un follow-up.
+// Sin esto, el cron del día siguiente vería al lead todavía "sin movimiento"
+// desde antes del follow-up resuelto y crearía otro. No aplica al check-in de
+// cliente, que no se mide sobre updatedAt, pero tampoco molesta.
+export async function resetFollowUpCooldown(leadId: string) {
+  await prisma.lead.update({
+    where: { id: leadId },
+    data: { updatedAt: new Date() },
   })
 }
 

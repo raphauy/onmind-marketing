@@ -16,7 +16,6 @@ export function FollowUpRowActions({
 }: {
   followUpId: string
   leadId: string
-  suggestedTemplate?: string
 }) {
   const [pending, startTransition] = useTransition()
 

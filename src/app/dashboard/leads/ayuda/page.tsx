@@ -327,7 +327,7 @@ const SECTIONS: DocSection[] = [
     id: "seguimiento",
     title: "Seguimiento automático",
     description:
-      "Cuando un lead se queda quieto en un estado, el sistema te avisa para retomarlo. La idea es no perder leads tibios.",
+      "Cuando un lead se queda quieto en un estado, el sistema te avisa para retomarlo, así no se pierden los tibios. Por el mismo panel sale el check-in de los clientes que cumplen el primer mes.",
     icon: Clock,
     href: "/dashboard/leads/seguimiento",
     faqs: [
@@ -337,7 +337,7 @@ const SECTIONS: DocSection[] = [
           <ul className="list-disc pl-4 space-y-1">
             <li><strong>Contactado</strong> sin movimiento por <strong>3 días</strong>.</li>
             <li><strong>Demo realizada</strong> sin avanzar por <strong>5 días</strong>.</li>
-            <li><strong>Cliente</strong> activo por <strong>15 días</strong> (check-in amistoso a mitad del primer mes).</li>
+            <li><strong>Cliente</strong> al cumplir <strong>30 días</strong> desde que arrancó a pagar: check-in amistoso de primer mes cumplido. Este funciona distinto: se dispara <strong>una sola vez</strong> por cliente y se cuenta desde la fecha de inicio del Primer mes (o desde que pasó a Cliente, si entró directo), no desde la última actividad. Si el cliente ya pasó los 45 días, no se dispara: el saludo llegaría tarde.</li>
           </ul>
         ),
       },
@@ -345,7 +345,7 @@ const SECTIONS: DocSection[] = [
         question: "¿Cómo me entero?",
         answer: (
           <ul className="list-disc pl-4 space-y-1">
-            <li>Email puntual al owner cuando un lead entra a 'Necesita seguimiento'. Solo cuando entra, no todos los días.</li>
+            <li>Email puntual al owner cuando salta el aviso, sea un lead frío o el check-in de un cliente. Solo cuando salta, no todos los días.</li>
             <li>Badge ámbar en el sidebar (en 'Seguimiento') con el número de pendientes tuyos.</li>
             <li>Punto ámbar en la card del kanban del lead.</li>
             <li>Banda ámbar arriba del detail del lead con el botón 'Marcar como hecho'.</li>
@@ -374,7 +374,7 @@ const SECTIONS: DocSection[] = [
         question: "¿Cuándo NO molesta el sistema?",
         answer: (
           <ul className="list-disc pl-4 space-y-1">
-            <li>En estado <strong>Primer mes</strong> (los 15 días con devolución posible) no hay follow-up automático — ya pagó y está usando, no queremos hostigar.</li>
+            <li>En estado <strong>Primer mes</strong> (los 15 días con devolución posible) no hay follow-up automático. Ya pagó y está usando, no queremos hostigar.</li>
             <li>En <strong>Demo agendada</strong> tampoco: el lead ya está comprometido con una fecha.</li>
             <li>En <strong>Perdido</strong> obvio que no.</li>
           </ul>
@@ -382,7 +382,7 @@ const SECTIONS: DocSection[] = [
       },
     ],
     tips: [
-      "El follow-up se calcula sobre la última actualización del lead. Si agregaste una nota o cambiaste el owner, se reinicia el contador.",
+      "El follow-up de lead frío se calcula sobre la última actualización del lead. Si agregaste una nota o cambiaste el owner, se reinicia el contador. El check-in de cliente no: ese va por fecha fija.",
       "El cron corre una vez por día a las 09:00 hora UY.",
     ],
   },

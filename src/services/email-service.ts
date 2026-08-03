@@ -311,8 +311,11 @@ interface SendLeadNeedsFollowUpInput {
   to: string[]
   leadId: string
   leadName: string
-  statusLabel: string
-  daysSinceUpdate: number
+  // Ver followUpCopy() en leads-config: el copy cambia si es un lead frío o
+  // el check-in del primer mes de un cliente.
+  title: string
+  detail: string
+  intro: string
   ownerName: string
 }
 
@@ -327,7 +330,7 @@ export async function sendLeadNeedsFollowUpEmail(
   if (to.length === 0) return
 
   const detailUrl = `${APP_URL}/dashboard/leads/${input.leadId}`
-  const subject = `Lead ${input.leadName} necesita seguimiento`
+  const subject = `${input.title}: ${input.leadName}`
 
   if (process.env.NODE_ENV === 'development') {
     console.log('\n[sendLeadNeedsFollowUpEmail] (dev mode, not sending)')
@@ -350,8 +353,9 @@ export async function sendLeadNeedsFollowUpEmail(
     react: LeadNeedsFollowUpEmail({
       ownerName: input.ownerName,
       leadName: input.leadName,
-      statusLabel: input.statusLabel,
-      daysSinceUpdate: input.daysSinceUpdate,
+      title: input.title,
+      detail: input.detail,
+      intro: input.intro,
       detailUrl,
     }),
   })

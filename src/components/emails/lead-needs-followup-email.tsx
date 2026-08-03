@@ -15,8 +15,11 @@ import { ONMIND_EMAIL_COLORS, EMAIL_INLINE_STYLES } from "./email-theme"
 interface Props {
   ownerName: string
   leadName: string
-  statusLabel: string
-  daysSinceUpdate: number
+  // Copy centralizado en followUpCopy() de leads-config: cambia según el
+  // estado que disparó el aviso (lead frío vs check-in de cliente).
+  title: string
+  detail: string
+  intro: string
   detailUrl: string
   appName?: string
 }
@@ -24,17 +27,16 @@ interface Props {
 export default function LeadNeedsFollowUpEmail({
   ownerName = "Raphael",
   leadName = "Lead",
-  statusLabel = "Contactado",
-  daysSinceUpdate = 4,
+  title = "Necesita seguimiento",
+  detail = "4 días sin movimiento en estado Contactado",
+  intro = "Conviene volver a contactar a un lead que se quedó frío.",
   detailUrl = "https://marketing.onmindcrm.com/dashboard/leads",
   appName = "OnMind Marketing",
 }: Props) {
   return (
     <Html>
       <Head />
-      <Preview>
-        {`${leadName} lleva ${daysSinceUpdate} días sin movimiento en ${statusLabel}`}
-      </Preview>
+      <Preview>{`${leadName} · ${detail}`}</Preview>
       <Tailwind>
         <Body style={EMAIL_INLINE_STYLES.pageContainer}>
           <Container className="mx-auto w-[580px] max-w-full px-4 py-4">
@@ -59,7 +61,7 @@ export default function LeadNeedsFollowUpEmail({
                       opacity: 0.9,
                     }}
                   >
-                    Un lead necesita seguimiento
+                    {title}
                   </Text>
                 </Container>
               </Section>
@@ -84,7 +86,7 @@ export default function LeadNeedsFollowUpEmail({
                     margin: "0 0 18px 0",
                   }}
                 >
-                  Conviene volver a contactar a un lead que se quedó frío.
+                  {intro}
                 </Text>
 
                 <Section style={EMAIL_INLINE_STYLES.dataSection}>
@@ -106,9 +108,9 @@ export default function LeadNeedsFollowUpEmail({
                     }}
                   >
                     <strong style={{ color: ONMIND_EMAIL_COLORS.warning }}>
-                      {daysSinceUpdate} días
-                    </strong>{" "}
-                    sin movimiento en estado <strong>{statusLabel}</strong>.
+                      {detail}
+                    </strong>
+                    .
                   </Text>
                 </Section>
 
@@ -130,8 +132,9 @@ export default function LeadNeedsFollowUpEmail({
                 </Section>
 
                 <Text style={EMAIL_INLINE_STYLES.explanatoryNote}>
-                  Te avisamos una sola vez por lead. Cuando lo contactes, marcá
-                  la fila como hecha en el panel de Seguimiento.
+                  Este aviso llega una sola vez, no todos los días. Cuando lo
+                  contactes, marcá la fila como hecha en el panel de
+                  Seguimiento.
                 </Text>
               </Section>
 

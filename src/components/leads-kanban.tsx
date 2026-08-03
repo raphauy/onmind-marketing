@@ -96,6 +96,10 @@ export function LeadsKanban({
                 newStatus === "IN_EVALUATION" && !l.trialStartedAt
                   ? new Date()
                   : l.trialStartedAt,
+              customerSince:
+                newStatus === "CUSTOMER" && !l.customerSince
+                  ? new Date()
+                  : l.customerSince,
             }
           : l
       )

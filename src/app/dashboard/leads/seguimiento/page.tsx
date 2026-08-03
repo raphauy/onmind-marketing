@@ -4,10 +4,8 @@ import { Clock } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { auth } from "@/lib/auth"
 import { listPendingFollowUps } from "@/services/lead-followup-service"
-import {
-  LEAD_STATUS_LABEL,
-  LeadStatusBadge,
-} from "@/components/lead-status-badge"
+import { LeadStatusBadge } from "@/components/lead-status-badge"
+import { followUpCopy } from "@/lib/leads-config"
 import { FollowUpRowActions } from "./row-actions"
 
 export const dynamic = "force-dynamic"
@@ -35,8 +33,9 @@ export default async function SeguimientoPage({
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Necesitan seguimiento</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Leads que se enfriaron en algún estado del pipeline. Volvé a
-          contactarlos y marcá la fila como hecho cuando los retomes.
+          Leads que se enfriaron en algún estado del pipeline, más el check-in
+          del primer mes de cada cliente nuevo. Escribiles y marcá la fila como
+          hecho.
         </p>
       </div>
 
@@ -69,6 +68,7 @@ export default async function SeguimientoPage({
               now,
               fu.lead.updatedAt
             )
+            const copy = followUpCopy(fu.triggerState, daysSince)
             return (
               <li
                 key={fu.id}
@@ -86,7 +86,7 @@ export default async function SeguimientoPage({
                     <span>·</span>
                     <span className="text-amber-700 inline-flex items-center gap-1">
                       <Clock className="w-3 h-3" />
-                      {daysSince} días sin movimiento
+                      {copy.detail}
                     </span>
                     {fu.lead.owner && (
                       <>
@@ -99,11 +99,7 @@ export default async function SeguimientoPage({
                     )}
                   </div>
                 </div>
-                <FollowUpRowActions
-                  followUpId={fu.id}
-                  leadId={fu.leadId}
-                  suggestedTemplate={getSuggestedTemplateLabel(fu.triggerState)}
-                />
+                <FollowUpRowActions followUpId={fu.id} leadId={fu.leadId} />
               </li>
             )
           })}
@@ -111,8 +107,4 @@ export default async function SeguimientoPage({
       )}
     </div>
   )
-}
-
-function getSuggestedTemplateLabel(status: string): string {
-  return LEAD_STATUS_LABEL[status as keyof typeof LEAD_STATUS_LABEL] || status
 }

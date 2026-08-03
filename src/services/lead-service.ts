@@ -171,7 +171,8 @@ export async function deleteLead(id: string) {
 
 // Cambia el estado del lead, registra actividad y dispara email al socio que NO movió.
 // Si entra a IN_EVALUATION por primera vez, setea trialStartedAt.
-// Si vuelve hacia atrás, NO resetea trialStartedAt.
+// Si entra a CUSTOMER por primera vez, setea customerSince.
+// Si vuelve hacia atrás, NO resetea ninguna de las dos.
 // Resuelve cualquier LeadFollowUp activo del lead con razón STATE_CHANGE.
 //
 // `options.skipStatusEmail` (default false): si true, NO se dispara el email
@@ -201,12 +202,15 @@ export async function updateLeadStatus(
 
   const shouldSetTrialStart =
     newStatus === "IN_EVALUATION" && !current.trialStartedAt
+  const shouldSetCustomerSince =
+    newStatus === "CUSTOMER" && !current.customerSince
 
   const updated = await prisma.lead.update({
     where: { id },
     data: {
       status: newStatus,
       ...(shouldSetTrialStart && { trialStartedAt: new Date() }),
+      ...(shouldSetCustomerSince && { customerSince: new Date() }),
     },
   })
 
