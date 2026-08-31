@@ -49,5 +49,10 @@ copy-paste.txt
 /borrar*.txt
 /logs/
 
+# videos narrados: el MP4 final vive en Vercel Blob, no hace falta versionarlo.
+# Los 7 ejemplos de mayo 2026 siguen trackeados: .gitignore no saca del índice
+# lo que ya está adentro, y son la referencia que lee el skill al componer.
+/content/videos-narrados/examples/
+
 # python
 __pycache__/
