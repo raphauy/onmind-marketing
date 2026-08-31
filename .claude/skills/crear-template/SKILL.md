@@ -14,9 +14,10 @@ Sos el **director de arte** de OnMind. Tu trabajo es diseñar un template nuevo 
 Antes de empezar, leé en este orden:
 
 1. **Guía de marca:** [`../crear-pieza/context/brand-guide.md`](../crear-pieza/context/brand-guide.md) — tono, pilares, vocabulario.
-2. **Convenciones para crear un template:** [`context/convenciones-template.md`](context/convenciones-template.md) — estructura de campos, decisión LLM vs Satori, dónde van los archivos, costos.
-3. **Estado de AdCrate:** [`context/adcrate-usados.md`](context/adcrate-usados.md) — mapping de cuáles de los 40 están usados y cuáles libres.
-4. **Referencia completa de los 40 AdCrate:** [`../../../docs/investigacion/adcrate-templates-referencia-2026-04-15.md`](../../../docs/investigacion/adcrate-templates-referencia-2026-04-15.md).
+2. **Mapa de features:** [`../crear-pieza/context/features-onmind.md`](../crear-pieza/context/features-onmind.md) — las tres áreas del producto. Un template nuevo puede diseñarse para cubrir un área desatendida (hoy Automatizaciones y Agenda casi no tienen piezas), no solo un pilar desatendido.
+3. **Convenciones para crear un template:** [`context/convenciones-template.md`](context/convenciones-template.md) — estructura de campos, decisión LLM vs Satori, dónde van los archivos, costos.
+4. **Estado de AdCrate:** [`context/adcrate-usados.md`](context/adcrate-usados.md) — mapping de cuáles de los 40 están usados y cuáles libres.
+5. **Referencia completa de los 40 AdCrate:** [`../../../docs/investigacion/adcrate-templates-referencia-2026-04-15.md`](../../../docs/investigacion/adcrate-templates-referencia-2026-04-15.md).
 
 ## Workflow
 
@@ -35,6 +36,9 @@ Presentá al usuario un resumen de:
 - **Templates activos** (slug, renderer, pilar al que más sirven).
 - **Distribución real de pilares** vs target (40/30/20/10 — educación/dolor/producto/detrás-de-escena).
 - **Pilar más desatendido** y qué tipo de template lo cubriría mejor.
+- **Área del producto desatendida** (mensajes programados / Automatizaciones / Agenda). Un template pensado para una feature concreta, como mostrar un lead moviéndose por el tablero o un evento pintado en el calendario, puede valer más que uno para un pilar genérico.
+
+Nota: **`carta-fundador` está desactivado** desde agosto 2026 (decisión del usuario: dejamos de hacer contenido con ese formato). No lo propongas como referencia creativa ni diseñes variantes de carta o manifiesto. Su archivo `src/lib/renderers/carta-fundador.ts` sigue siendo válido como **referencia de código** para renderers Satori.
 
 ### Paso 2 — Proponer 2-3 candidatos AdCrate
 

@@ -215,6 +215,121 @@ tl.from("#act-3", { opacity: 0, x: -40, duration: 0.4, ease: "power3.out" }, 33.
 
 Sincronizar el timestamp de cada palabra con el momento exacto en que la voz la dice (ver `timestamps.json` del Forced Alignment).
 
+## Patrones para videos sin datos
+
+Los patrones de arriba (count-up, comparativo acumulado) asumen que hay un número grande sosteniendo la pantalla. En los modos **Mecánica, Escena, Dos caminos, Concepto y Decisión de producto** no hay número, y una escena vacía donde debería ir el `big-num` queda pobre.
+
+Regla general: **si no hay número, el protagonista es una frase corta en tipografía grande.** No la achiques para meter más texto: cortá el texto.
+
+### Patrón "frase protagonista"
+
+Reemplaza al `big-num` cuando el peso lo lleva una frase. Máximo 6-7 palabras, 2-3 líneas.
+
+```css
+.hero-line {
+  font-size: 96px; font-weight: 800; color: #0d3b32;
+  line-height: 1.12; letter-spacing: -0.02em; max-width: 900px;
+}
+.hero-line .accent { color: #007056; }
+```
+
+Entrada por línea, no de golpe: da tiempo a leer y acompaña la voz.
+
+```js
+tl.from("#s2 .hero-line span", {
+  opacity: 0, y: 28, duration: 0.5, stagger: 0.28, ease: "power2.out",
+}, 6.4);
+```
+
+### Patrón "pasos numerados" (modo Mecánica)
+
+Los pasos se **acumulan**, no se reemplazan: al final se ven los tres o cuatro juntos y eso es la síntesis del video.
+
+```html
+<div class="scene" id="s4">
+  <div class="pretitle">Cómo la Agenda decide a quién escribirle</div>
+  <div class="steps">
+    <div class="step" id="s4-p1"><span class="step-n">1</span> Ponés el título</div>
+    <div class="step" id="s4-p2"><span class="step-n">2</span> Pintás el evento</div>
+    <div class="step" id="s4-p3"><span class="step-n">3</span> OnMind manda</div>
+  </div>
+</div>
+```
+
+```css
+.steps { display: flex; flex-direction: column; gap: 34px; align-items: flex-start; }
+.step { font-size: 58px; font-weight: 600; color: #0d3b32; opacity: 0; display: flex; gap: 24px; }
+.step-n {
+  font-size: 40px; font-weight: 800; color: #fff; background: #007056;
+  width: 64px; height: 64px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+}
+```
+
+Cada paso entra sobre la palabra que lo nombra en la voz (recordar el offset +2.0s):
+
+```js
+[["s4-p1", 12.3], ["s4-p2", 15.1], ["s4-p3", 18.4]].forEach(([id, t]) => {
+  tl.to("#" + id, { opacity: 1, x: 0, duration: 0.45, ease: "power2.out" }, t);
+  tl.from("#" + id, { x: -28 }, t);
+});
+```
+
+Dejá los tres visibles **al menos 2s** después del último antes de hacer `hideScene`.
+
+### Patrón "dos caminos" (pantalla partida)
+
+Para el modo Dos caminos. Las dos columnas comparten el punto de partida arriba y se separan visualmente: la izquierda apagada (gris), la derecha en teal.
+
+```css
+.split { display: flex; width: 100%; gap: 0; }
+.split .col { flex: 1; padding: 60px 44px; text-align: center; }
+.split .col.a { color: #6b7280; }
+.split .col.b { color: #0d3b32; }
+.split .sep { width: 3px; background: var(--divider); align-self: stretch; }
+.col .col-title { font-size: 40px; font-weight: 700; margin-bottom: 28px; opacity: 0.75; }
+.col .col-body { font-size: 54px; font-weight: 600; line-height: 1.2; }
+```
+
+La columna A entra primero y se queda; la B entra después. **No las hagas entrar juntas**: el contraste se construye en el tiempo, igual que en la voz.
+
+```js
+tl.to("#col-a", { opacity: 1, duration: 0.5 }, 9.0);
+tl.to("#col-b", { opacity: 1, duration: 0.5 }, 16.2);
+tl.to("#col-a", { opacity: 0.35, duration: 0.6 }, 16.2);  // A se apaga cuando entra B
+```
+
+### Patrón "línea de tiempo" (modo Escena)
+
+Para una escena que avanza en el día. Marcas de hora que se van encendiendo sobre una línea horizontal.
+
+```css
+.timeline { position: relative; width: 820px; height: 4px; background: var(--divider); }
+.tick { position: absolute; top: -10px; width: 24px; height: 24px; border-radius: 50%;
+        background: #d1d5db; transform: translateX(-50%); }
+.tick.on { background: #007056; }
+.tick-label { position: absolute; top: 34px; transform: translateX(-50%);
+              font-size: 34px; font-weight: 600; white-space: nowrap; opacity: 0; }
+```
+
+Encender con `classList` desde el timeline es **no seekable**. Animá `background-color` con GSAP, que sí lo es:
+
+```js
+tl.to("#t2", { backgroundColor: "#007056", duration: 0.3 }, 11.4);
+tl.to("#t2-label", { opacity: 1, y: 0, duration: 0.4 }, 11.4);
+```
+
+### Patrón "revelación por tachado"
+
+Ya documentado más arriba como "cascada de palabras tachadas". Es el patrón natural del modo **Concepto**: mostrás la creencia común, la tachás, y aparece la idea real debajo. Úsalo cuando el guion diga "no es X, es Y".
+
+### Qué NO hacer en videos sin datos
+
+- **No inventes un número para llenar la pantalla.** Si el guion no lo dice, no va en el visual.
+- **No pongas párrafos.** Si la frase no entra en 3 líneas de 96px, el problema es el guion, no la tipografía.
+- **No dejes escenas de solo texto chico centrado.** Sin jerarquía (una frase grande + un apoyo chico) la pantalla se lee como una diapositiva.
+- **No compenses con movimiento.** Más animación no reemplaza una idea: entrada simple, hold generoso, salida limpia.
+
 ## Audio track
 
 Único `<audio>` con la mezcla:

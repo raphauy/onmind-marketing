@@ -167,15 +167,17 @@ function computePillarSuggestion(counts: Record<string, number>): {
 function pillarToTemplates(pillar: string): string[] {
   // Recomendación de templates por pilar (derivado de list-templates descriptions).
   // Incluye templates de imagen estática y de video (frase-animada para Reels).
+  // carta-fundador salió de todos los pilares en agosto 2026: el template quedó
+  // inactivo porque dejamos de hacer contenido con ese formato.
   switch (pillar) {
     case "educacion":
       return ["bold-statement", "frase-animada", "headline", "stat-surround", "whatsapp-conversation"];
     case "dolor":
-      return ["carta-fundador", "bold-statement", "frase-animada", "headline", "us-vs-them"];
+      return ["bold-statement", "frase-animada", "headline", "us-vs-them"];
     case "producto":
       return ["features-pointout", "us-vs-them", "whatsapp-conversation"];
     case "detras_de_escena":
-      return ["carta-fundador", "headline", "whatsapp-conversation"];
+      return ["headline", "whatsapp-conversation", "bold-statement"];
     default:
       return ["headline"];
   }

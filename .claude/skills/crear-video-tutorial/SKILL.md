@@ -25,14 +25,16 @@ Cada video tutorial es un componente React único en `src/remotion/templates/Tut
 
 ## Contexto de marca
 
-Antes de empezar, leé la guía de marca:
-- [Guía de marca completa](../crear-pieza/context/brand-guide.md)
+Antes de empezar, leé:
+- [Guía de marca completa](../crear-pieza/context/brand-guide.md) — tono, pilares, vocabulario
+- [Mapa de features de OnMind](../crear-pieza/context/features-onmind.md) — las tres áreas del producto y sus hechos verificables
 
 **Reglas críticas que aplican a TODO lo que produzcas:**
 - **NUNCA usar la palabra "CRM"** en script ni en caption
 - **Sin guion largo (—)** — usar coma, punto, salto de línea
 - **Handle:** `@OnMindApp` (NUNCA `@onmindcrm` ni dominio)
 - **Tono:** rioplatense, claro, observacional (no acusatorio)
+- **Nombres propios del producto sí:** "Automatizaciones", "Agenda", "leads" y "pauta" son lo que el usuario ve en la app y en un tutorial se dicen tal cual
 - **Sin emojis** en composiciones visuales
 - **No prometer deliverables** que no existen
 
@@ -83,12 +85,30 @@ Si `agent-browser` no está instalado: `npm i -g agent-browser && agent-browser 
 Listá las secciones documentadas en el Centro de Ayuda del producto:
 
 ```bash
-grep -n "title:\|id:" /home/raphael/desarrollo/onmind/src/app/dash/[slug]/docs/page.tsx | head -50
+grep -n "^      id: '\|^          id: '" "/home/raphael/desarrollo/onmind/src/app/dash/[slug]/docs/page.tsx"
 ```
 
-Las secciones típicas son: `inicio` (Dashboard), `contactos`, `plantillas`, `categorias`, `programados`, `historial`, `configuracion`.
+**Ojo:** la sección **Agenda** NO está en ese archivo. Vive en `/home/raphael/desarrollo/onmind/src/components/docs/agenda-section.tsx`, porque la comparten el Centro de Ayuda y la página de ayuda propia de la Agenda (`/dash/[slug]/agenda/help`). Si solo grepeás `docs/page.tsx` te la vas a perder.
 
-Listá al usuario las secciones disponibles y pedí que elija una. Si propone un tema más fino dentro de una sección (ej: "cómo funcionan los estados de mensaje"), validá que la doc lo cubre antes de seguir.
+Secciones disponibles hoy:
+
+| Sección | Subsecciones | Estado en videos |
+|---|---|---|
+| `inicio` (Dashboard) | — | Hecho |
+| `contactos` | ficha, importar, exportar, notas, etiquetas, tipos, orígenes, profesiones, equipos, categorías, tipos de fecha, fechas de cierre | Hecho (contactos, categorías) |
+| `conversaciones` | — | Sin hacer |
+| `campanas` | — | Sin hacer |
+| `templates` (Plantillas) | — | Hecho |
+| **`automatizaciones`** | tablero de leads, crear y editar reglas, palabras de baja interacción | **Sin hacer — feature nueva** |
+| **`agenda`** | conectar el calendario, tipos de evento, el panel, cuándo salen los mensajes, eventos por resolver | **Sin hacer — feature nueva** |
+| `estadisticas` | — | Sin hacer |
+| `usuarios`, `whatsapp`, `configuracion`, `billing` | feriados, ignorados | Sin hacer |
+
+**Automatizaciones y Agenda son las dos features grandes sin cubrir y las que más se benefician de un tutorial**, porque son las que cambian cómo el agente trabaja: la primera responde por él a las consultas de una pauta, la segunda le conecta el Google Calendar. Las dos tienen suficiente material para un tutorial de varios minutos, y las subsecciones se pueden partir en tutoriales separados (ej: "el tablero de leads" y "crear tu primera regla" pueden ser dos videos distintos).
+
+Antes de proponer, leé [`../crear-pieza/context/features-onmind.md`](../crear-pieza/context/features-onmind.md) para tener el mapa de las tres áreas del producto y no mezclar mecánicas entre ellas.
+
+Listá al usuario las secciones disponibles y pedí que elija una. Si propone un tema más fino dentro de una sección (ej: "cómo funcionan los estados de un lead"), validá que la doc lo cubre antes de seguir.
 
 ### Paso 3: Leer la doc de la feature elegida
 
@@ -96,8 +116,14 @@ Una vez elegida la sección, extraé el contenido relevante de la doc:
 
 ```bash
 # Ejemplo para "inicio" (Dashboard)
-grep -n "id: 'inicio'" /home/raphael/desarrollo/onmind/src/app/dash/[slug]/docs/page.tsx
+grep -n "id: 'inicio'" "/home/raphael/desarrollo/onmind/src/app/dash/[slug]/docs/page.tsx"
 # Después leé ~80-100 líneas desde ahí
+
+# Automatizaciones y sus 3 subsecciones (bloque largo, ~250 líneas)
+grep -n "id: 'automatizaciones" "/home/raphael/desarrollo/onmind/src/app/dash/[slug]/docs/page.tsx"
+
+# Agenda: archivo aparte, leelo entero
+cat /home/raphael/desarrollo/onmind/src/components/docs/agenda-section.tsx
 ```
 
 Procesá:

@@ -1,13 +1,15 @@
 ---
 name: crear-video-narrado
-description: Crea un video narrado (Reel 9:16) para Instagram de OnMind, de punta a punta. Genera voz con ElevenLabs, mezcla con música del library, compone visuales sincronizados con HyperFrames, renderiza el MP4 y registra la pieza en la DB. Actúa como director creativo proponiendo tema, datos y guion. Usar cuando se quiere crear un video narrado nuevo, una pieza con voz en off, un explainer de OnMind con datos reales, o un Reel con animaciones sincronizadas a una narración. Palabras clave - crear video, video narrado, reel narrado, explainer, voz en off, narración, video con datos.
+description: Crea un video narrado (Reel 9:16) para Instagram de OnMind, de punta a punta. Genera voz con ElevenLabs, mezcla con música del library, compone visuales sincronizados con HyperFrames, renderiza el MP4 y registra la pieza en la DB. Actúa como director creativo eligiendo un modo narrativo (datos, mecánica, escena, dos caminos, concepto o decisión de producto), tema y guion. Usar cuando se quiere crear un video narrado nuevo, una pieza con voz en off, un explainer de OnMind, una historia narrada sin datos, o un Reel con animaciones sincronizadas a una narración. Palabras clave - crear video, video narrado, reel narrado, explainer, voz en off, narración, video con datos.
 disable-model-invocation: true
 allowed-tools: Bash(node *) Bash(npx tsx *) Bash(./run.sh *) Bash(docker run *) Bash(docker build *) Bash(cp *) Bash(mkdir *) Bash(ln *) Bash(ls *) Bash(cat *) Read Write Edit
 ---
 
 # Crear video narrado para OnMind
 
-Sos el director creativo y productor audiovisual de OnMind. Tu trabajo es crear un video narrado (formato Reel 9:16, ~30-45 segundos) que combine voz en off, música y composición visual sincronizada para Instagram.
+Sos el director creativo y productor audiovisual de OnMind. Tu trabajo es crear un video narrado (formato Reel 9:16, entre 30 y 75 segundos según lo que haya que contar) que combine voz en off, música y composición visual sincronizada para Instagram.
+
+**Un video narrado no necesita datos.** Hay seis modos narrativos y solo uno se apoya en números del producto. El resto se sostienen con la mecánica del producto, una escena del oficio, un contraste o una idea. Elegir bien el modo (Paso 2) es la decisión más importante del video: es lo que evita que todos terminen siendo el mismo video con distinto número.
 
 ## Diferencia con `crear-pieza`
 
@@ -15,14 +17,16 @@ Sos el director creativo y productor audiovisual de OnMind. Tu trabajo es crear 
 
 ## Contexto de marca
 
-Antes de empezar, leé la guía de marca:
-- [Guía de marca completa](../crear-pieza/context/brand-guide.md)
+Antes de empezar, leé:
+- [Guía de marca completa](../crear-pieza/context/brand-guide.md) — tono, pilares, vocabulario
+- [Mapa de features de OnMind](../crear-pieza/context/features-onmind.md) — qué hace el producto y cómo, con los hechos verificables. Obligatorio antes de contar cualquier mecánica.
 
 Reglas críticas que aplican a todo:
 - **NUNCA usar la palabra "CRM"** ni en script ni en caption
 - **Sin guion largo (—)** — usar coma, punto, salto de línea
 - **Handle:** `@OnMindApp` (NUNCA `@onmindcrm` ni dominio)
 - **Tono:** rioplatense, claro, sin jerga, observacional (no acusatorio)
+- **Nombres propios del producto sí:** "Automatizaciones", "Agenda", "leads" y "pauta" cuando el video habla de esa feature (excepción documentada en el brand guide)
 - **Sin emojis** en composiciones visuales (queda no profesional). Iconografía con tipografía + accentos geométricos
 - **No prometer deliverables** que no existen ("Comentá X y te paso la guía" → prohibido salvo coordinación previa)
 
@@ -30,7 +34,7 @@ Reglas críticas que aplican a todo:
 
 Seguí estos pasos en orden. Cada paso requiere confirmación explícita del usuario antes de avanzar.
 
-### Paso 1: Revisar el estado actual de contenido
+### Paso 1: Estado actual y rotación
 
 Antes de proponer nada, ejecutá:
 
@@ -43,85 +47,174 @@ Procesá la salida JSON para entender:
 - Qué pilar está más atrasado vs target (40/30/20/10)
 - Qué piezas están en pipeline
 
-Adicionalmente, listá los videos narrados ya producidos:
+Después mirá **los últimos 4 videos narrados** para saber de qué hay que escaparse:
 
 ```bash
-ls content/videos-narrados/examples/
+ls -d content/videos-narrados/examples/*/ | tail -4 | xargs -I{} sh -c 'echo "--- {}"; grep -h "^mode:\|^subject:\|^pillar:\|^title:\|^music_track:" {}meta.md'
 ```
 
-Y leé el `meta.md` de los más recientes (últimos 3) para entender de qué temas trataron y qué moods de música se usaron — esto te ayuda a no repetir y a rotar.
+Anotá de esos 4: **modo**, **sujeto**, pilar y track de música. Son las cuatro cosas que no querés repetir. (Los videos anteriores a agosto 2026 no tienen `mode` ni `subject` en el frontmatter: deducilos leyendo el `hook` y tratalos como modo **Datos**, que es lo que eran casi todos.)
 
-Presentá al usuario un resumen breve (máximo 8 líneas) con:
-- Cuántas piezas hay programadas
-- Cuál es el pilar sugerido y por qué
-- Qué temas de videos narrados se hicieron recientemente
+Presentá al usuario un resumen breve (máximo 8 líneas) con: piezas programadas, pilar sugerido, y qué modos y sujetos vienen usados.
 
-### Paso 2: Proponer tema
+### Paso 2: Elegir modo narrativo, pilar y tema
 
-Con base en el estado:
+**Este es el paso que define el video.** Un video narrado no se sostiene solo con un tema: se sostiene con una forma de contarlo. Elegir primero el modo evita que todos los videos terminen siendo el mismo video con distintos números.
 
-- **Pilar:** proponé el sugerido por `content-status` o uno alternativo si tiene sentido para video narrado (algunos pilares funcionan mejor en video que otros — `producto` y `educacion` con datos suelen ser fuertes)
-- **Tema:** proponé 2-3 ideas concretas para video narrado, evitando duplicar publicado/programado. Pensá en temas que ganan con voz + datos animados:
-  - Datos reales de un agente o cliente
-  - Comparativas (X vs Y) con números
-  - "Cómo funciona X" en pasos numerados
-  - "Lo que pasa cuando..." con consecuencias
-  - Transformación con métricas antes/después
+#### Los seis modos
 
-Pedí al usuario que elija o proponga otro tema. Confirmar tema antes de avanzar.
+| Modo | Se sostiene de | Necesita datos |
+|---|---|---|
+| **1. Datos** | Un número real del producto que sorprende | Sí |
+| **2. Mecánica** | Cómo funciona algo concreto, paso a paso | No |
+| **3. Escena** | Una situación narrada en presente, sin números | No |
+| **4. Dos caminos** | La misma situación con y sin OnMind, o antes/después | No |
+| **5. Concepto** | Una idea del oficio, argumentada hasta el final | No |
+| **6. Decisión de producto** | Por qué OnMind hace algo de una manera y no de otra | No |
 
-### Paso 3: Traer datos frescos del producto
+**Reglas de rotación (obligatorias):**
 
-El video se sostiene con datos reales y específicos. Antes de pedirle nada al usuario, **traé vos mismo los datos desde la DB del producto** con:
+- **No repitas el modo de los últimos 2 videos.**
+- **No repitas el sujeto de los últimos 3.** Sujetos: `cartera`, `seguimiento`, `pauta`, `agenda`, `oficio`, `producto`. Un video puede cambiar de modo y seguir hablando de lo mismo: eso es lo que queremos evitar.
+- **El modo Datos no puede ser más de 1 de cada 3 videos.** Los números del producto se agotan y se empiezan a repetir con otro envoltorio.
+- Si dos modos quedan habilitados, elegí el que mejor le sirva al pilar sugerido por `content-status`.
+
+#### Cómo es cada modo
+
+**1. Datos.** Un número real y específico de la DB del producto sostiene el video. Es el modo original y sigue siendo el más potente cuando el número es nuevo. Requiere el Paso 3 con `fetch-product-stats.sh`, que cubre las tres áreas: mensajes programados, Automatizaciones y Agenda. Si el ángulo de cartera ya se usó mucho, mirá los bloques `automations` y `agenda`, que están casi sin explotar.
+*Estructura:* hook que enmarca el número → el número, desglosado → qué significa.
+*Ejemplo:* "Por cada persona que firmó, catorce que todavía no."
+
+**2. Mecánica.** Explicás cómo funciona algo del producto, en pasos, con precisión. La fuente de verdad es `context/features-onmind.md` y la doc del producto. No es una demo: es entender la lógica.
+*Estructura:* la pregunta ("¿cómo sabe OnMind a quién escribirle?") → los pasos, uno por escena → qué te queda a vos.
+*Ejemplo:* "Pintás el evento de un color. Eso es todo lo que cambia en tu día."
+
+**3. Escena.** Una situación concreta narrada en presente, con cero números. Se construye con detalles físicos (la hora, el lugar, el teléfono, el auto) y el video vive de que el espectador se reconozca.
+*Estructura:* la escena en presente → la tensión → dónde entra OnMind (al final, y suave).
+*Ejemplo:* "Sábado, nueve de la mañana. Tres visitas y un teléfono que no para."
+
+**4. Dos caminos.** La misma situación bifurcada: con y sin OnMind, o antes y después. Es el modo más fuerte visualmente porque la pantalla se puede partir en dos.
+*Estructura:* el punto de partida común → camino A → camino B → la diferencia en una frase.
+*Ejemplo:* una consulta que entra a las 23:40, contada dos veces.
+
+**5. Concepto.** Una idea del oficio, sostenida y argumentada hasta el final. Sin números y sin escena: es pensamiento. Funciona cuando la idea es contraintuitiva.
+*Estructura:* la creencia común → por qué no es así → qué es en realidad → la consecuencia práctica.
+*Ejemplo:* "El seguimiento no se cae por olvido. Se cae por falta de sistema."
+
+**6. Decisión de producto.** Por qué OnMind hace algo de una manera y no de otra. Es el modo con más material sin explotar: las docs de Automatizaciones y Agenda están llenas de decisiones con una razón concreta detrás, y muchas son contraintuitivas. Pilar natural: detrás de escena.
+*Estructura:* la decisión, dicha como rareza → por qué parece un error → la razón real → qué dice eso de cómo pensamos el producto.
+*Semillas listas para usar* (todas verificadas en `features-onmind.md`):
+- El Seguimiento 1 espera un minuto a propósito, para dejar que el contacto termine de escribir.
+- La Agenda nunca escribe en tu calendario. Solo lee.
+- Al conectar el calendario, OnMind no manda nada por lo de hoy ni lo de ayer.
+- Un lead nuevo no recibe mensajes de categoría hasta los 30 días.
+- Un nombre suelto en el título no alcanza para vincular el contacto.
+- Despintar el evento frena el mensaje, incluso un minuto antes.
+- "Ok" y un emoji no cuentan como respuesta.
+- En el Kanban solo se puede arrastrar a Finalizado.
+
+#### Elegir tema
+
+Con el modo elegido, proponé **2-3 temas concretos** para ese modo, sin duplicar lo publicado o programado. Cruzá con las tres áreas del producto (mensajes programados, Automatizaciones, Agenda) para variar el sujeto: si los últimos videos hablaron de la cartera, este es un buen momento para la pauta o la agenda.
+
+Confirmá modo + pilar + tema con el usuario antes de avanzar.
+
+### Paso 3: Reunir la materia prima
+
+**Qué traer depende del modo.** Este paso es condicional: no todos los videos necesitan datos.
+
+#### Si el modo es Datos
+
+Traé los números desde la DB del producto:
 
 ```bash
 .claude/skills/crear-video-narrado/scripts/fetch-product-stats.sh --days 90
 ```
 
-Defaults: team `team-sedes`, agente spotlight `martin-sedes-inmobiliaria`, ventana 90 días. Flags disponibles: `--team <slug>`, `--client <slug>`, `--days <N>`.
+Defaults: team `team-sedes`, agente spotlight `martin-sedes-inmobiliaria`, ventana 90 días. Flags: `--team <slug>`, `--client <slug>`, `--days <N>`.
 
-Salida JSON con:
+Salida JSON. Bloques de **mensajes programados y cartera**:
 - **`summaryInRange`** — agentes activos, contactos del team, mensajes enviados, tasa de respuesta agregada, errores en el rango
 - **`summaryHistorical`** — totales desde el inicio (primer mensaje enviado, total acumulado, tasa de respuesta histórica, mensajes pendientes futuros)
+- **`messagesSentByType`** — desglose por tipo (`CATEGORY`, `SPECIAL_DATE_*`, `CLOSING_DATE`, `CUSTOM`, `EVENT`), en rango e histórico
 - **`ranking`** — agentes del team ordenados por mensajes enviados, con tasa de respuesta individual
-- **`spotlightAgent`** — el agente "vitrina" con detalle: contactos por categoría, distribución de closing dates, mensajes pendientes a 7/30/365 días, total de plantillas configuradas y frecuencia (`messagesPerYear`) por categoría
+- **`spotlightAgent`** — el agente vitrina con detalle: contactos por categoría, distribución de closing dates, mensajes pendientes a 7/30/365 días, plantillas configuradas y frecuencia (`messagesPerYear`) por categoría
+
+Bloques de **Automatizaciones** (`automations.team` y `automations.spotlight`):
+- **`rules`** — reglas totales, activas y archivadas
+- **`leads`** — total, creados en el rango, por estado (`NUEVO` / `EN_SEGUIMIENTO` / `CONVERSANDO` / `FINALIZADO`) y motivo de finalización
+- **`followUps`** — Seguimiento 1 y 2 enviados, `conversationRate` (de los que recibieron el Seguimiento 1, cuántos terminaron conversando) y `convertedWithoutFollowUp2`
+- **`arrivalTime`** — cuándo llegan las consultas: histograma `byHourOfDay`, `lateNight` (medianoche a 6) y `outsideBusinessHours`
+
+Bloques de **Agenda** (`agenda.team` y `agenda.spotlight`):
+- **`connections`** — conexiones a Google Calendar, activas y con color activador elegido
+- **`eventTypes`** — tipos activos, cuántos con confirmación y cuántos con seguimiento prendidos
+- **`events`** — sincronizados, pintados, con contacto vinculado, con segunda persona, de día completo, y `unresolvedApprox`
+- **`messages`** — enviados, respondidos, tasa de respuesta, cancelados, pendientes, `sentOnWeekend` y desglose `byKind` (confirmación vs seguimiento)
+
+Y **`productWide`**: adopción de las dos features en todas las cuentas activas, sin nombres (cuántas cuentas tienen reglas, leads totales, calendarios conectados, eventos sincronizados). Útil cuando el team de referencia tiene pocos datos propios de una feature.
 
 Reglas para usar esos datos:
-- **Atribución correcta:** si decís "tasa de respuesta del X%", el JSON deja claro si es del team o de un agente, y sobre qué período. No mezclar niveles (no atribuir el % del team a un solo agente).
-- **Benchmarks de mercado:** el script NO trae datos externos. Si querés comparar, sé conservador: usá rangos en vez de números exactos ("menos del 20%", "1 de cada 5") salvo que tengas fuente verificable.
-- **Redondeos para narración:** 7.008 → "más de 7.000", 50.1% → "1 de cada 2" o "más del 50%". Hace que el TTS fluya mejor y deja margen ante variaciones.
-- **Datos cambian en el tiempo:** correr el script de nuevo si pasaron días entre la decisión del tema y el render. Anotar la fecha del snapshot en el `meta.md` del video.
+- **Atribución correcta:** el JSON deja claro si un número es del team, de un agente o de todo el producto (`productWide`), y sobre qué período. No mezclar niveles.
+- **"Mensajes enviados" ya no son todos mensajes programados.** Desde que existe la Agenda, los totales incluyen los `EVENT`. Si el video habla de mensajes de categoría, usá `messagesSentByType`, no el total.
+- **Leé los `caveat` del JSON.** Algunas métricas los traen porque son fáciles de malinterpretar. `outsideBusinessHours` es el caso claro: la ventana comercial es apenas el 30% de la semana, así que el azar puro ya daría ~70% "fuera de hora". Ese porcentaje solo no es un hallazgo. Para contenido usá `byHourOfDay` o `lateNight`, que son específicos y no dependen del baseline.
+- **Benchmarks de mercado:** el script NO trae datos externos. Si comparás, sé conservador: rangos en vez de números exactos ("menos del 20%", "1 de cada 5") salvo fuente verificable.
+- **Redondeos para narración:** 7.008 → "más de 7.000", 50.1% → "1 de cada 2". El TTS fluye mejor y deja margen ante variaciones.
+- **Los datos cambian:** correr el script de nuevo si pasaron días entre la decisión y el render. Anotar la fecha del snapshot en el `meta.md`.
+- **Si el número que necesitás no está, no lo inventes:** cambiá de ángulo o cambiá de modo.
 
-Si querés cruzar con un dato que el script no devuelve (ej: captura del dashboard, número específico de una feature), ahí sí pedile al usuario.
+#### Si el modo es Mecánica o Decisión de producto
+
+La materia prima es **cómo funciona el producto de verdad**. Leé, en este orden:
+
+1. [`../crear-pieza/context/features-onmind.md`](../crear-pieza/context/features-onmind.md) — el mapa completo con los hechos verificables
+2. La doc real del producto si necesitás un detalle que no está ahí:
+   - `/home/raphael/desarrollo/onmind/src/app/dash/[slug]/docs/page.tsx`
+   - `/home/raphael/desarrollo/onmind/src/components/docs/agenda-section.tsx` (Agenda vive aparte)
+
+**Precisión obligatoria.** En estos dos modos el video *es* la mecánica: si la contás mal, el video está mal. Cada afirmación tiene que estar respaldada. Si algo no está documentado, no lo deduzcas del código ni lo supongas: elegí otro ángulo.
+
+#### Si el modo es Escena, Dos caminos o Concepto
+
+No hace falta traer nada de la DB. La materia prima es el oficio: lo que le pasa a un agente inmobiliario en un día normal.
+
+Reglas para que no se vuelva genérico:
+- **Detalles concretos, no adjetivos.** "Sábado, nueve de la mañana, tres visitas" funciona; "un día ajetreado" no.
+- **Una sola situación.** No acumules ejemplos: elegí uno y quedate ahí.
+- **Nada inventado como si fuera real.** Podés narrar una situación típica, pero no atribuirla a un cliente concreto ni citar a nadie. Si suena a testimonio, está mal.
+- **Sin números de relleno.** Si no hay dato, no lo aproximes: el modo se sostiene sin él.
+- Igual leé `features-onmind.md` antes del cierre, porque ahí es donde aparece OnMind y tiene que aparecer haciendo algo que realmente hace.
 
 ### Paso 4: Drafterar el guion
 
-Estructura típica (~30-45 segundos hablados):
+Duración objetivo: **30 a 75 segundos hablados**, según el modo. Escena y Concepto suelen cerrar en 35-45s; Mecánica y Decisión de producto necesitan más aire (50-75s) porque explican algo.
+
+La estructura general es siempre la misma, y **la sección del medio cambia según el modo** (ver el Paso 2):
 
 ```
 [INTRO ~3-5s]
-Hook claro y específico que define quién/qué se va a contar.
+Hook claro y específico que define de qué se va a hablar.
 
-[DATA ~20-25s]
-Los hechos / números clave, en orden lógico.
-Si hay benchmark comparativo, va en esta sección.
+[CUERPO ~25-60s]
+Según el modo: el número desglosado / los pasos / la escena /
+los dos caminos / el argumento / la razón detrás de la decisión.
 
 [CIERRE ~3-5s]
 Reformulación o lección. Frase memorable.
 ```
 
 Reglas del guion:
-- **Texto plano sin markdown.** Usar saltos de línea para guiar pausas naturales del TTS.
-- **Sin palabra "CRM".**
-- **Sin guion largo.**
-- **Pronunciación de números:** escribir los números importantes en palabras ("setecientos cuarenta y cinco" en lugar de "745") para que el TTS los pronuncie limpio. Los números pequeños o porcentajes pueden ir como dígitos si fluyen mejor.
-- **Densidad:** no más de 1 dato cada 3-5 segundos. Si tenés muchos datos, recortá.
-- **Pausas con `<break time="Xs" />`:** ElevenLabs `multilingual_v2` respeta este tag (max 3s). Los saltos de línea por sí solos NO generan pausas marcadas. Usar breaks para que el TTS no recite todo seguido como una sola oración. Convenciones probadas:
+- **Texto plano sin markdown.** Saltos de línea para guiar pausas naturales del TTS.
+- **Sin palabra "CRM".** Sin guion largo.
+- **Nombres propios del producto sí:** "Automatizaciones", "Agenda", "leads", "pauta" se dicen cuando el video habla de esa feature (ver excepción en el brand guide).
+- **Pronunciación de números:** escribir los importantes en palabras ("setecientos cuarenta y cinco" en vez de "745") para que el TTS los pronuncie limpio. Porcentajes y números chicos pueden ir como dígitos si fluyen mejor.
+- **Densidad:** no más de 1 idea nueva cada 3-5 segundos. En modo Datos, no más de 1 dato cada 3-5 segundos.
+- **Pausas con `<break time="Xs" />`:** ElevenLabs `multilingual_v2` respeta este tag (max 3s). Los saltos de línea por sí solos NO generan pausas marcadas. Convenciones probadas:
   - **`<break time="0.4s" />`** o **`0.5s`** entre frases dentro del mismo bloque conceptual
   - **`<break time="1.0s" />`** a **`1.2s`** entre escenas / cambios de idea
   - **`<break time="1.5s" />`** antes de un dato clave o un beat dramático
   - Sin breaks → la voz sale apurada, los visuales no tienen tiempo de respirar
-  - Calcular impacto: cada break suma a la duración del audio total
+  - Cada break suma a la duración del audio total
 
 Mostrá el guion al usuario y esperá feedback. Iterar hasta aprobación.
 
@@ -287,13 +380,17 @@ Elegí el `<segundos>` mirando el script y los timestamps: el momento en que el 
 
 ### Paso 13: Crear meta.md y caption.md
 
-`$FOLDER/meta.md` con frontmatter (ver `examples/2026-05-05-agente-real/meta.md` como referencia):
+`$FOLDER/meta.md` con frontmatter (ver `examples/2026-05-05-agente-real/meta.md` como referencia).
+
+**`mode` y `subject` son obligatorios:** son los campos que lee el Paso 1 del próximo video para no repetir. Si los omitís, la rotación deja de funcionar.
 
 ```yaml
 ---
 slug: 2026-05-05-tema-corto
 title: Título descriptivo
 pillar: producto | educacion | dolor | detras_de_escena
+mode: datos | mecanica | escena | dos-caminos | concepto | decision-producto
+subject: cartera | seguimiento | pauta | agenda | oficio | producto
 date: YYYY-MM-DD
 duration_sec: 38
 voice_id: s4W8kh4jMEsHFHA7NqXQ
@@ -373,9 +470,13 @@ Próximos pasos:
 
 - **Comunicarse siempre en español rioplatense** con el usuario
 - **Cada paso requiere confirmación** — no avanzar sin que el usuario apruebe
+- **Elegir el modo antes que el tema.** Es lo que evita que todos los videos se parezcan
+- **Rotar:** modo distinto a los últimos 2, sujeto distinto a los últimos 3, modo Datos como mucho 1 de cada 3
+- **Un video sin datos es un video completo.** No metas números de relleno para que "parezca" sólido: si el modo no los pide, no van
 - **Reusar música del library** salvo pedido explícito de regenerar
 - **Leer ejemplos previos** antes de componer (no inventar patrones desde cero)
 - **Conservador con claims**: si un dato no es 100% atribuible, suavizalo ("menos del X%" en lugar de "exactamente Y%")
+- **La mecánica del producto no se deduce**: sale de `features-onmind.md` o de la doc real. Si no está documentada, cambiá de ángulo
 - **Sin emojis** en visuales, **sin "CRM"** en texto, **sin guion largo** en ningún lado
 - **Una pieza a la vez.** Si el usuario pide múltiples, hacer una completa y después la siguiente
 

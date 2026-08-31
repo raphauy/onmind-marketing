@@ -6,6 +6,8 @@ Referencia completa de los 40: [`docs/investigacion/adcrate-templates-referencia
 
 ## Usados (no los propongas de nuevo)
 
+⚠️ **`carta-fundador` (AdCrate #23) está retirado desde agosto 2026.** Decisión del usuario: dejamos de hacer contenido con ese formato. El template quedó `isActive: false` y fuera de las recomendaciones por pilar. No lo propongas ni diseñes variantes de carta o manifiesto.
+
 | # | Nombre AdCrate | Slug OnMind | Renderer | Pilar principal |
 |---|---|---|---|---|
 | 1 | Headline | `headline` | LLM (NB Pro) | Educación / Dolor |
@@ -14,7 +16,7 @@ Referencia completa de los 40: [`docs/investigacion/adcrate-templates-referencia
 | 13 | Stat Surround | `stat-surround` | LLM (NB2) | Educación |
 | 19 | Highlighted Testimonial | `testimonio-destacado` | Satori | Social proof |
 | 21 | Bold Statement | `bold-statement` | Satori | Educación / Dolor |
-| 23 | Long-Form Manifesto | `carta-fundador` | Satori | Detrás de escena / Dolor |
+| 23 | Long-Form Manifesto | `carta-fundador` ⚠️ retirado 08/2026 | Satori | Detrás de escena / Dolor |
 
 **Template custom** (sin padre AdCrate directo): `whatsapp-conversation` — conversación de 2 rondas, muestra continuidad del vínculo en el tiempo. Cubre Producto / Educación.
 
@@ -22,7 +24,7 @@ Referencia completa de los 40: [`docs/investigacion/adcrate-templates-referencia
 
 ### Texto / Copy prominente
 - _(#21 Bold Statement — usado)_
-- _(#23 Long-Form Manifesto — usado)_
+- _(#23 Long-Form Manifesto — usado y retirado en 08/2026; no volver a proponerlo)_
 
 ### Ofertas y promociones
 - **#2 Offer/Promotion** (9:16) — split color, oferta arriba, producto centro. Stories.

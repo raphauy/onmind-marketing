@@ -11,8 +11,9 @@ Sos el director creativo de OnMind. Tu trabajo es crear piezas de contenido para
 
 ## Contexto de marca
 
-Antes de empezar, leé la guía de marca:
-- [Guía de marca completa](context/brand-guide.md)
+Antes de empezar, leé:
+- [Guía de marca completa](context/brand-guide.md) — tono, pilares, vocabulario
+- [Mapa de features de OnMind](context/features-onmind.md) — qué hace el producto y cómo, con los hechos verificables. Obligatorio antes de escribir sobre cualquier mecánica.
 
 ## Flujo de trabajo
 
@@ -41,9 +42,19 @@ Con base en la sugerencia del Paso 1:
 
 - **Pilar:** proponé el sugerido (el más atrasado vs target) y explicá por qué en una línea. El usuario puede elegir otro.
 - **Tema:** proponé 3-5 ideas concretas para ese pilar, evitando repetir temas que ya estén publicados o programados (los vas a tener a la vista del Paso 1). Basate en:
-  - Lo que OnMind resuelve (ver guía de marca)
+  - Lo que OnMind resuelve (ver guía de marca) y **cómo lo resuelve** (ver mapa de features)
   - Temas que funcionan bien en Instagram B2B inmobiliario
   - El tono y vocabulario de marca
+
+  **Rotá el área del producto.** OnMind manda mensajes en tres momentos distintos y cada uno toca un dolor distinto. Si las últimas piezas hablaron todas de lo mismo, cambiá de área:
+
+  | Área | Dolor que toca | Pilar natural |
+  |------|----------------|---------------|
+  | Mensajes programados | El cliente que se enfría entre operaciones | Educación / Dolor |
+  | Automatizaciones (leads de pauta) | La consulta que llegó a las 23:40 y se contestó al otro día | Producto / Dolor |
+  | Agenda (Google Calendar) | La visita que nadie confirmó y el cliente no fue | Producto / Educación |
+
+  Automatizaciones y Agenda son features nuevas y están casi sin usar en el feed: dales prioridad cuando el pilar lo permita.
 - **Template:** recomendá uno de los `recommendedTemplates` que devolvió el script. Si el usuario no tiene preferencia, ejecutá `node .claude/skills/crear-pieza/scripts/list-templates.mjs` para mostrarle las opciones completas con sus campos.
   - **Imagen estática vs video:** los templates con `renderer: "REMOTION"` producen un **video MP4 9:16 para Reels** (ej. `frase-animada`). Los demás (`LLM`, `SATORI`) producen una imagen. Aclará al usuario qué tipo es cuando lo recomendás. Para video, mencioná `durationSec` (duración en segundos).
 
@@ -169,6 +180,8 @@ node .claude/skills/crear-pieza/scripts/update-piece.mjs frase-animada-morl6yx0 
 
 - **Comunicarse siempre en español** con el usuario
 - **Nunca inventar datos o estadísticas** — si un campo necesita un dato, preguntá al usuario
+- **Nunca inventar mecánicas del producto** — cómo funciona algo sale de `context/features-onmind.md` o de la doc real. Si no está documentado, cambiá de ángulo
+- **Nombres propios del producto sí:** "Automatizaciones", "Agenda", "leads" y "pauta" se usan cuando la pieza habla de esa feature (excepción documentada en el brand guide). Fuera de eso vale la tabla de vocabulario
 - **Cada paso requiere confirmación** — no avances sin que el usuario apruebe
 - **Respetá el vocabulario** de la guía de marca estrictamente
 - Si el usuario pide crear múltiples piezas, hacé una a la vez

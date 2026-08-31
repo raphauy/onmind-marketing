@@ -534,6 +534,10 @@ ${CRITICAL_RULES}
     promptTemplate: null,
   },
   {
+    // Retirado en agosto 2026: dejamos de hacer contenido con este formato.
+    // Se mantiene en el seed (y su renderer) para no perder las piezas ya
+    // publicadas, pero queda inactivo y fuera de las recomendaciones.
+    isActive: false,
     slug: "carta-fundador",
     name: "Carta del fundador / Manifiesto",
     description:
