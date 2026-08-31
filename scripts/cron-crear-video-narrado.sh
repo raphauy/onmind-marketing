@@ -87,6 +87,7 @@ Reglas críticas para esta corrida:
    - Tomá UNO de ellos como base estructural (escenas, layout, animaciones) y adaptá texto + timestamps al guion nuevo. NO inventes patrones nuevos.
    - Si el modo no es "datos", NO uses count-ups ni números grandes: usá los patrones sin datos de composition.md (frase protagonista, pasos numerados, dos caminos, línea de tiempo, tachado). Y no metas un número inventado para llenar la pantalla.
    - Respetá obligatoriamente el offset +2.0s entre timestamps.json y los tiempos visuales. Es el bug más fácil de cometer.
+   - NUNCA solapes dos escenas: usá el helper swapScene(saliente, entrante, t) y no encadenes hideScene + showScene a mano. Las escenas ocupan el mismo lugar de la pantalla y cualquier solape se ve como dos textos encimados. Antes de renderizar, recorré tus cambios de escena y verificá que en cada par se cumpla t_show >= t_hide + dur_hide.
    - Sin emojis.
 
 4. SI ALGO FALLA (TTS, render, ffmpeg, save-video-narrado) reportá el error con el comando que falló y ABORTÁ. No improvises ni intentes workarounds raros. Es preferible dejar el folder a medio crear que romper algo en la DB.

@@ -159,6 +159,15 @@
         tl.to("#" + id, { opacity: 0, duration: dur, ease: "power2.in" }, t);
       }
 
+      // Cambio de escena. Usar SIEMPRE este helper en vez de encadenar hideScene +
+      // showScene a mano: las escenas ocupan el mismo lugar de la pantalla, así que
+      // cualquier solape se ve como dos textos encimados. Ocupa out + 0.1 + inn
+      // segundos (1.0s con los defaults): ubicarlo en una pausa de la voz.
+      function swapScene(saliente, entrante, t, out = 0.4, inn = 0.5) {
+        hideScene(saliente, t, out);
+        showScene(entrante, t + out + 0.1, inn);
+      }
+
       // Chip @OnMindApp
       tl.to("#chip", { opacity: 1, duration: 0.6, ease: "power2.out" }, 0.4);
 

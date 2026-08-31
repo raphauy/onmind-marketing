@@ -133,7 +133,9 @@ tl.to(counter, {
 
 Para números muy grandes (5.559), usar `power3.out` para que arranque rápido y desacelere — visualmente más impactante.
 
-## Patrón scene crossfade
+## Patrón cambio de escena
+
+**NUNCA solapes dos escenas.** Todas las escenas son `position: absolute; inset: 0` con el contenido centrado, así que ocupan exactamente el mismo lugar de la pantalla. Un solape no se ve como un crossfade elegante: se ve como dos textos distintos encimados y ninguno legible. La escena saliente tiene que llegar a opacidad 0 **antes** de que la entrante empiece a aparecer.
 
 Helpers:
 
@@ -144,14 +146,46 @@ function showScene(id, t, dur = 0.5) {
 function hideScene(id, t, dur = 0.4) {
   tl.to("#" + id, { opacity: 0, duration: dur, ease: "power2.in" }, t);
 }
+
+// Usá SIEMPRE este para cambiar de escena, en vez de calcular los tiempos a
+// mano. Garantiza que la saliente terminó de irse antes de que entre la nueva.
+function swapScene(saliente, entrante, t, out = 0.4, inn = 0.5) {
+  hideScene(saliente, t, out);
+  showScene(entrante, t + out + 0.1, inn); // +0.1s de respiro en blanco
+}
 ```
 
 Uso:
 
 ```js
-showScene("s2", 4.1);   // S2 fade-in a los 4.1s
-hideScene("s2", 7.7);   // S2 fade-out a los 7.7s
-showScene("s3", 7.8);   // S3 fade-in (overlap leve crea crossfade)
+showScene("s2", 4.1);            // primera escena entra
+swapScene("s2", "s3", 7.7);      // s2 se va en 7.7, s3 entra en 8.2
+swapScene("s3", "s4", 12.4);
+```
+
+**El costo en tiempo hay que preverlo.** Un `swapScene` ocupa `out + 0.1 + inn` = **1.0s** con los defaults. Ese segundo tiene que caer en una pausa de la voz, no arriba de una palabra. Buscá el `<break>` correspondiente en el guion y ubicá el swap ahí.
+
+Si necesitás que el cambio sea más rápido porque la pausa es corta, bajá las duraciones en vez de solapar:
+
+```js
+swapScene("s5", "s6", 61.3, 0.25, 0.3);  // cambio en 0.65s, sin solape
+```
+
+**Cómo verificar antes de renderizar.** Recorré tus llamadas en orden y comprobá que para cada par se cumple `t_show >= t_hide + dur_hide`. Si usás `swapScene` siempre, se cumple solo. Los dos errores típicos al calcular a mano:
+
+```js
+// MAL: show arranca 0.1s después del hide, pero el hide dura 0.4s.
+// Se pisan 0.3s.
+hideScene("s1", 10.9);
+showScene("s2", 11.0);
+
+// PEOR: la entrante arranca ANTES que la saliente. Casi un segundo con
+// las dos escenas a media opacidad, una arriba de la otra.
+hideScene("s5", 61.3, 0.5);
+showScene("s6", 61.0, 0.6);
+
+// BIEN
+swapScene("s1", "s2", 10.9);   // s1 se va 10.9→11.3, s2 entra 11.4→11.9
 ```
 
 ## Patrón "comparativo acumulado" (54% vs <20%)
@@ -357,6 +391,7 @@ Ya documentado más arriba como "cascada de palabras tachadas". Es el patrón na
 | Escenas separadas para datos relacionados | Sensación de cortes | Combinar en una sola scene |
 | Texto muy ancho (>1000px) | Se sale del canvas | `max-width: 920px` siempre |
 | Outro corto (<2s) | Loop Instagram corta | Mínimo 2-3s de hold final |
+| Escenas solapadas en el cambio | Dos textos encimados, ninguno legible | `swapScene()`: la saliente llega a 0 antes de que entre la nueva |
 
 ## Referencia obligatoria: ejemplos previos
 

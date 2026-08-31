@@ -329,6 +329,7 @@ Reglas críticas (ya validadas con render):
   - **Todos los `showScene`, `hideScene`, `tl.from`, `tl.to`, count-ups, etc. deben usar `tiempo_voz + 2.0`** como timestamp
   - Olvidarte de esto = los visuales aparecen 2s antes que la voz correspondiente. Es el bug más fácil de cometer.
   - Si en algún momento cambian el delay en `mix-audio.sh` (4to argumento), ajustar el offset proporcionalmente.
+- **CRÍTICO — Nunca solapes dos escenas.** Todas ocupan el mismo lugar de la pantalla (`position: absolute; inset: 0`, contenido centrado), así que un solape no se ve como un crossfade: se ve como dos textos encimados y ninguno legible. Usá el helper `swapScene(saliente, entrante, t)` de `composition-base.html` en vez de encadenar `hideScene` + `showScene` a mano. Si igual los calculás por separado, verificá para cada par que `t_show >= t_hide + dur_hide`. Ojo con el default: `hideScene` dura 0.4s, así que un `showScene` 0.1s después del `hideScene` **se pisa 0.3s**.
 - **Sin emojis.** Tipografía + accentos geométricos (barras teal, divisores)
 - **Hold time:** datos clave deben quedar visibles 2-3 segundos DESPUÉS del count-up. Si la voz pasa al siguiente tema antes, mantener el dato visible.
 - **Tail post-voz:** el `hideScene` de cada escena debe ocurrir **mínimo 1.0s** después de la última palabra de esa escena (sumar el offset +2s al timestamp del forced alignment). Si no, el visual cambia mientras todavía se escucha la cola de la frase. Más tail (1.2-1.5s) en cambios entre escenas grandes.
