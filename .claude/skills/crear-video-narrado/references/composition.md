@@ -49,11 +49,42 @@ Después de un count-up, el número debe quedar visible **2-3 segundos** antes d
 **Mal:** count-up de 745 termina a 11.3s, escena se va a 12.0s. Visible solo 0.7s.
 **Bien:** count-up termina a 11.3s, escena se va a 13.0s. Visible 1.7s.
 
-### 2b. Tail post-voz mínimo de 1.0s al hacer hide
+### 2b. Tail post-voz: el `end` del forced alignment MIENTE
 
-El `hideScene` de cada escena debe ocurrir **mínimo 1.0s después** de la última palabra de esa escena (sumando el offset +2s al timestamp del forced alignment). Tail más generoso (1.2-1.5s) en cambios entre escenas grandes.
+El `hideScene` de cada escena debe ocurrir **después de que la voz de esa escena dejó de sonar**, con un tail de ~1.0s. El problema es de dónde sacás ese momento.
 
-Si el tail es 0.3-0.5s, el visual se va mientras todavía se escucha la cola de la frase y el espectador percibe el corte como adelantado.
+**El `end` de la última palabra antes de un `<break>` se come casi todo el break.** El alignment estira la palabra hasta cerca del próximo sonido, así que reporta un final que ya está bien metido dentro del silencio. Medido en `2026-08-31-un-color-dos-mensajes`, comparando el alignment contra `silencedetect`:
+
+| Palabra | `<break>` que sigue | Desfasaje del `end` |
+|---|---|---|
+| `lee.` | 1.5s | **+1.38s** |
+| `WhatsApp.` | 1.2s | **+1.16s** |
+| `está.` | 0.5s | +0.43s |
+| `color.` | 0.6s | +0.33s |
+| resto (breaks de 0.4-0.6s) | | +0.02 a +0.12s |
+
+El desfasaje **es prácticamente la duración del break**. Cuanto más largo el break, más miente.
+
+**Por qué importa.** Si ponés el hide en `end_alignment + 1.0`, en un break de 1.5s estás cortando en `fin_real_de_voz + 1.5 + 1.0`, o sea 2.5s tarde. Para entonces la voz del bloque siguiente ya arrancó, y el `swapScene` todavía tarda 1.0s más: la escena nueva aparece cuando su narración ya lleva un rato. Es el síntoma inverso al del offset +2s, y se percibe como visual atrasado.
+
+**Qué hacer: medir el audio, no confiar en el alignment.**
+
+```bash
+ffmpeg -hide_banner -i "$FOLDER/voz.mp3" -af silencedetect=noise=-40dB:d=0.45 -f null - 2>&1 \
+  | grep -E "silence_start|silence_end"
+```
+
+(Si no tenés ffmpeg nativo: `docker run --rm -v "$FOLDER:/work" -w /work onmind-hyperframes:local ffmpeg ...`)
+
+Eso te da las ventanas de silencio reales sobre `voz.mp3`. Sumales el offset +2.0s y ahí tenés dónde puede ir cada cambio de escena.
+
+**La regla combinada con `swapScene`:**
+
+- El cambio de escena va **dentro de una ventana de silencio medida**, no en `end + 1.0`.
+- Un `swapScene` ocupa 1.0s con los defaults, así que la ventana tiene que ser de al menos ~1.0s. Si el silencio es más corto, bajá las duraciones del swap (`swapScene(a, b, t, 0.25, 0.3)`) en vez de invadir la voz.
+- Arrancá el swap ~0.15s después del `silence_start`: deja respirar la cola de la frase sin comerse la ventana.
+
+El `end` del alignment **sigue sirviendo** para sincronizar apariciones *dentro* de una escena (que un dato entre justo cuando se lo nombra). El problema es solo usarlo para decidir cuándo cortar.
 
 ### 3. Combinar escenas relacionadas
 Si dos datos están narrativamente conectados, ponerlos en la misma pantalla acumulando, no en escenas separadas que se cortan.

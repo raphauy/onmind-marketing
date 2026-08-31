@@ -90,6 +90,7 @@ Pero él contó otra cosa.
 | `401 unauthorized` | API key inválida o sin permisos TTS | Verificar `ELEVENLABS_API_KEY` en `.env.local` raíz del proyecto |
 | Audio cortado al final | Script muy largo para créditos restantes | Verificar balance en dashboard ElevenLabs |
 | Pronuncia números mal | TTS lee dígitos literal | Escribir números importantes en palabras ("setecientos cuarenta y cinco") |
+| Dos palabras se funden en una | Elisión entre vocales iguales o parecidas al final y principio de palabra | Reescribir la frase. Caso real: "qué tipo **de e**vento es" sonaba "de voievento"; quedó "Qué evento es, y con quién." |
 
 ## Forced Alignment (timestamps palabra-a-palabra)
 
@@ -101,6 +102,17 @@ node .claude/skills/crear-video-narrado/templates/scripts/align.mjs \
 ```
 
 Devuelve JSON con array `words` que tiene `text`, `start`, `end` por palabra. CRÍTICO para sincronizar visuales con el audio en la composición HyperFrames.
+
+**Cuidado con el `end` de la palabra que precede a un `<break>`:** absorbe casi todo el break, así que reporta un final ya metido dentro del silencio. Medido en un video real: con un break de 1.5s el `end` quedó +1.38s pasado el fin real del sonido; con uno de 1.2s, +1.16s; con breaks de 0.4-0.6s el desvío baja a 0.02-0.4s. El desfasaje es prácticamente la duración del break.
+
+Sirve para sincronizar apariciones **dentro** de una escena. Para decidir **dónde cortar** entre escenas hay que medir los silencios reales:
+
+```bash
+ffmpeg -hide_banner -i voz.mp3 -af silencedetect=noise=-40dB:d=0.45 -f null - 2>&1 \
+  | grep -E "silence_start|silence_end"
+```
+
+Ver regla 2b de [composition.md](composition.md).
 
 Costo Forced Alignment: bajo (similar a TTS, ~caracteres del script).
 

@@ -87,6 +87,7 @@ Reglas críticas para esta corrida:
    - Tomá UNO de ellos como base estructural (escenas, layout, animaciones) y adaptá texto + timestamps al guion nuevo. NO inventes patrones nuevos.
    - Si el modo no es "datos", NO uses count-ups ni números grandes: usá los patrones sin datos de composition.md (frase protagonista, pasos numerados, dos caminos, línea de tiempo, tachado). Y no metas un número inventado para llenar la pantalla.
    - Respetá obligatoriamente el offset +2.0s entre timestamps.json y los tiempos visuales. Es el bug más fácil de cometer.
+   - Para decidir DÓNDE cortar entre escenas no uses el end del forced alignment: absorbe el <break> que sigue y te deja cortando tarde. Corré silencedetect sobre voz.mp3 (Paso 9) y ubicá cada cambio dentro de una ventana de silencio real. El alignment sí sirve para sincronizar apariciones dentro de una escena.
    - NUNCA solapes dos escenas: usá el helper swapScene(saliente, entrante, t) y no encadenes hideScene + showScene a mano. Las escenas ocupan el mismo lugar de la pantalla y cualquier solape se ve como dos textos encimados. Antes de renderizar, recorré tus cambios de escena y verificá que en cada par se cumpla t_show >= t_hide + dur_hide.
    - Sin emojis.
 

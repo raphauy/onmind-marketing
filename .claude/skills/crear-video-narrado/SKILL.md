@@ -313,6 +313,15 @@ node .claude/skills/crear-video-narrado/templates/scripts/align.mjs \
 
 Esto te da el timestamp de cada palabra. **CRÍTICO** para sincronizar visuales con el audio.
 
+Después medí los silencios reales, que es otra cosa distinta y también la vas a necesitar:
+
+```bash
+ffmpeg -hide_banner -i "$FOLDER/voz.mp3" -af silencedetect=noise=-40dB:d=0.45 -f null - 2>&1 \
+  | grep -E "silence_start|silence_end"
+```
+
+**Por qué hacen falta las dos cosas:** el `end` de la última palabra antes de un `<break>` se come casi todo el break, así que reporta un final que ya está metido dentro del silencio (medido: un break de 1.5s infla el `end` +1.38s). El alignment sirve para sincronizar apariciones **dentro** de una escena; para decidir **dónde cortar** entre escenas se usan las ventanas de `silencedetect`. Ver regla 2b de [references/composition.md](references/composition.md).
+
 ### Paso 10: Componer la composición HTML
 
 Lee referencias en orden:
@@ -332,7 +341,7 @@ Reglas críticas (ya validadas con render):
 - **CRÍTICO — Nunca solapes dos escenas.** Todas ocupan el mismo lugar de la pantalla (`position: absolute; inset: 0`, contenido centrado), así que un solape no se ve como un crossfade: se ve como dos textos encimados y ninguno legible. Usá el helper `swapScene(saliente, entrante, t)` de `composition-base.html` en vez de encadenar `hideScene` + `showScene` a mano. Si igual los calculás por separado, verificá para cada par que `t_show >= t_hide + dur_hide`. Ojo con el default: `hideScene` dura 0.4s, así que un `showScene` 0.1s después del `hideScene` **se pisa 0.3s**.
 - **Sin emojis.** Tipografía + accentos geométricos (barras teal, divisores)
 - **Hold time:** datos clave deben quedar visibles 2-3 segundos DESPUÉS del count-up. Si la voz pasa al siguiente tema antes, mantener el dato visible.
-- **Tail post-voz:** el `hideScene` de cada escena debe ocurrir **mínimo 1.0s** después de la última palabra de esa escena (sumar el offset +2s al timestamp del forced alignment). Si no, el visual cambia mientras todavía se escucha la cola de la frase. Más tail (1.2-1.5s) en cambios entre escenas grandes.
+- **Tail post-voz: no lo calcules con el `end` del alignment.** Ese `end` absorbe el `<break>` que viene después (un break de 1.5s lo infla +1.38s), así que `end + 1.0` te deja cortando hasta 2.5s tarde, con la voz del bloque siguiente ya sonando. El cambio de escena va **dentro de una ventana de silencio medida con `silencedetect`** (Paso 9), arrancando ~0.15s después del `silence_start`, y la ventana tiene que dar para el `swapScene` completo.
 - **Combinar escenas relacionadas.** Si hay dos datos seguidos en el guion, ponerlos en la misma pantalla acumulando, no en escenas separadas que se cortan.
 - **Outro siempre con `@OnMindApp`** y al menos 2-3s de aire al final para Instagram (loop seamless).
 
