@@ -1,5 +1,10 @@
 import { prisma } from "@/lib/prisma"
-import { LeadStatus, LeadSource, LeadActivityType } from "@prisma/client"
+import {
+  LeadStatus,
+  LeadSource,
+  LeadActivityType,
+  BotContactChannel,
+} from "@prisma/client"
 import { assignNextOwnerId } from "@/services/lead-assignment-service"
 import {
   sendLeadCreatedEmail,
@@ -9,6 +14,11 @@ import {
   LEAD_SOURCE_LABEL,
   LEAD_STATUS_LABEL,
 } from "@/components/lead-status-badge"
+import { normalizePhone } from "@/lib/phone"
+import { BOT_CONTACT_CHANNEL_LABEL } from "@/lib/bot-lead"
+import { scheduleLeadCreatedWebhook } from "@/services/bot-webhook-service"
+
+const ownerSelect = { id: true, name: true, email: true } as const
 
 export type LeadFilters = {
   status?: LeadStatus
@@ -78,6 +88,7 @@ export async function createLead(data: {
       name: data.name,
       email: data.email,
       phone: data.phone || null,
+      phoneNormalized: normalizePhone(data.phone),
       source: data.source ?? "WEB",
       businessType: data.businessType || null,
       status: "NEW",
@@ -101,6 +112,9 @@ export async function createLead(data: {
 
   await notifyLeadCreated(lead.id)
 
+  // Después de la respuesta. Si BOT_LEAD_WEBHOOK_URL no está, no hace nada.
+  scheduleLeadCreatedWebhook(lead)
+
   return lead
 }
 
@@ -112,11 +126,22 @@ export async function updateLead(
     phone?: string | null
     source?: LeadSource
     businessType?: string | null
+    agentCount?: number | null
+    currentTool?: string | null
+    instagram?: string | null
+    firstAdminEmail?: string | null
+    botContactChannel?: BotContactChannel | null
   }
 ) {
+  const { phone, ...rest } = data
   return prisma.lead.update({
     where: { id },
-    data,
+    data: {
+      ...rest,
+      ...(phone !== undefined
+        ? { phone, phoneNormalized: normalizePhone(phone) }
+        : {}),
+    },
   })
 }
 
@@ -185,7 +210,7 @@ export async function updateLeadStatus(
   id: string,
   newStatus: LeadStatus,
   authorUserId?: string,
-  options: { skipStatusEmail?: boolean } = {}
+  options: { skipStatusEmail?: boolean; byBot?: boolean } = {}
 ) {
   const current = await prisma.lead.findUniqueOrThrow({ where: { id } })
 
@@ -219,7 +244,8 @@ export async function updateLeadStatus(
       leadId: id,
       type: "STATUS_CHANGE",
       message: `Estado: ${LEAD_STATUS_LABEL[current.status]} → ${LEAD_STATUS_LABEL[newStatus]}`,
-      authorUserId,
+      authorUserId: options.byBot ? null : authorUserId,
+      byBot: options.byBot ?? false,
     },
   })
 
@@ -254,7 +280,8 @@ export async function updateLeadStatus(
 export async function addNote(
   leadId: string,
   message: string,
-  authorUserId?: string
+  authorUserId?: string,
+  options: { byBot?: boolean } = {}
 ) {
   if (!message.trim()) {
     throw new Error("La nota no puede estar vacía")
@@ -266,7 +293,8 @@ export async function addNote(
         leadId,
         type: "NOTE",
         message: message.trim(),
-        authorUserId,
+        authorUserId: options.byBot ? null : authorUserId,
+        byBot: options.byBot ?? false,
       },
     }),
     prisma.lead.update({
@@ -281,16 +309,188 @@ export async function addNote(
 export async function addSystemActivity(
   leadId: string,
   message: string,
-  authorUserId?: string
+  authorUserId?: string,
+  options: { byBot?: boolean } = {}
 ) {
   return prisma.leadActivity.create({
     data: {
       leadId,
       type: LeadActivityType.SYSTEM,
       message,
-      authorUserId,
+      authorUserId: options.byBot ? null : authorUserId,
+      byBot: options.byBot ?? false,
     },
   })
+}
+
+export type LeadQualificationPatch = {
+  businessType?: string | null
+  agentCount?: number | null
+  currentTool?: string | null
+  instagram?: string | null
+  firstAdminEmail?: string | null
+  botContactChannel?: BotContactChannel | null
+}
+
+// Actualiza solo los campos de calificación presentes en el patch.
+// Si byBot y hubo cambios, deja una actividad SYSTEM atribuida al bot.
+export async function patchLeadQualification(
+  id: string,
+  patch: LeadQualificationPatch,
+  options: { byBot?: boolean } = {}
+) {
+  const current = await prisma.lead.findUnique({
+    where: { id },
+    include: { owner: { select: ownerSelect } },
+  })
+  if (!current) return null
+
+  const data: LeadQualificationPatch = {}
+  const changes: string[] = []
+  const shown = (value: string | number | null) =>
+    value === null || value === "" ? "—" : String(value)
+
+  if (
+    patch.businessType !== undefined &&
+    patch.businessType !== current.businessType
+  ) {
+    data.businessType = patch.businessType
+    changes.push(`rubro: ${shown(patch.businessType)}`)
+  }
+  if (patch.agentCount !== undefined && patch.agentCount !== current.agentCount) {
+    data.agentCount = patch.agentCount
+    changes.push(`agentes: ${shown(patch.agentCount)}`)
+  }
+  if (patch.currentTool !== undefined && patch.currentTool !== current.currentTool) {
+    data.currentTool = patch.currentTool
+    changes.push(`herramienta: ${shown(patch.currentTool)}`)
+  }
+  if (patch.instagram !== undefined && patch.instagram !== current.instagram) {
+    data.instagram = patch.instagram
+    changes.push(`Instagram: ${shown(patch.instagram)}`)
+  }
+  if (
+    patch.firstAdminEmail !== undefined &&
+    patch.firstAdminEmail !== current.firstAdminEmail
+  ) {
+    data.firstAdminEmail = patch.firstAdminEmail
+    changes.push(`admin: ${shown(patch.firstAdminEmail)}`)
+  }
+  if (
+    patch.botContactChannel !== undefined &&
+    patch.botContactChannel !== current.botContactChannel
+  ) {
+    data.botContactChannel = patch.botContactChannel
+    changes.push(
+      `canal: ${
+        patch.botContactChannel
+          ? BOT_CONTACT_CHANNEL_LABEL[patch.botContactChannel]
+          : "—"
+      }`
+    )
+  }
+
+  if (changes.length === 0) return current
+
+  const updated = await prisma.lead.update({
+    where: { id },
+    data,
+    include: { owner: { select: ownerSelect } },
+  })
+
+  if (options.byBot) {
+    await prisma.leadActivity.create({
+      data: {
+        leadId: id,
+        type: "SYSTEM",
+        message: `Calificación actualizada · ${changes.join(" · ")}`,
+        byBot: true,
+      },
+    })
+  }
+
+  return updated
+}
+
+export async function getLeadForBot(id: string) {
+  return prisma.lead.findUnique({
+    where: { id },
+    include: {
+      owner: { select: ownerSelect },
+      activities: {
+        orderBy: { createdAt: "desc" },
+        take: 30,
+        include: { authorUser: { select: ownerSelect } },
+      },
+    },
+  })
+}
+
+export async function findLeadsByEmail(email: string) {
+  return prisma.lead.findMany({
+    where: { email: { equals: email.trim(), mode: "insensitive" } },
+    include: { owner: { select: ownerSelect } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 21,
+  })
+}
+
+export async function findLeadsByPhone(phone: string) {
+  const phoneNormalized = normalizePhone(phone)
+  if (!phoneNormalized) {
+    return { ok: false as const, error: "invalid_phone" as const }
+  }
+
+  const leads = await prisma.lead.findMany({
+    where: { phoneNormalized },
+    include: { owner: { select: ownerSelect } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 21,
+  })
+
+  return { ok: true as const, leads }
+}
+
+export async function listLeadsForBot(params: {
+  status?: LeadStatus
+  limit: number
+  cursorId?: string
+}) {
+  let cursor: { id: string; createdAt: Date } | null = null
+  if (params.cursorId) {
+    const found = await prisma.lead.findUnique({
+      where: { id: params.cursorId },
+      select: { id: true, createdAt: true },
+    })
+    if (!found) return { ok: false as const, error: "invalid_cursor" as const }
+    cursor = found
+  }
+
+  const leads = await prisma.lead.findMany({
+    where: {
+      ...(params.status ? { status: params.status } : {}),
+      ...(cursor
+        ? {
+            OR: [
+              { createdAt: { lt: cursor.createdAt } },
+              { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+            ],
+          }
+        : {}),
+    },
+    include: { owner: { select: ownerSelect } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: params.limit + 1,
+  })
+
+  const hasMore = leads.length > params.limit
+  const page = hasMore ? leads.slice(0, params.limit) : leads
+
+  return {
+    ok: true as const,
+    leads: page,
+    nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
+  }
 }
 
 // ── Notificaciones (no bloquean el flujo si fallan) ──────────────

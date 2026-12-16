@@ -1,5 +1,12 @@
 # Log de trabajo — OnMind Marketing
 
+## 2026-12-16
+- **Integración del bot de ventas (Vendedor OnMind) con el Kanban.** Contrato en `docs/operacion/bot-vendedor-leads.md`.
+  - Aviso saliente al crear un lead (`BOT_LEAD_WEBHOOK_URL` + `BOT_LEAD_WEBHOOK_SECRET`, header `X-OnMind-Bot-Secret`). Corre con `after()` después de responder el alta. Si no hay URL, no hace nada.
+  - API `/api/bot/leads` autenticada con `BOT_API_TOKEN` (Bearer o `X-OnMind-Bot-Token`), fuera de NextAuth. Lee por id, teléfono normalizado o email; cambia estado con `updateLeadStatus`; agrega notas atribuidas al bot; lista por estado con cursor.
+  - Calificación en `Lead`: `agentCount`, `currentTool`, `instagram`, `firstAdminEmail`, `botContactChannel` (más `businessType`, que ya estaba). `phoneNormalized` derivado para la búsqueda. `LeadActivity.byBot` para que el detalle muestre "Vendedor OnMind" y no una persona.
+  - SQL en `prisma/migrations/20261216180000_bot_lead_integration/migration.sql`. Aplicar con `prisma db push` (flujo del repo) o ese SQL. No se tocó la base desde el PR.
+
 ## 2026-08-31
 - **Los dos hallazgos de ese video, llevados al skill.** Verifiqué el del alignment midiendo las 22 transiciones del video contra `silencedetect`: el desfasaje del `end` es prácticamente la duración del `<break>` que sigue (break de 1.5s → +1.38s; de 1.2s → +1.16s; de 0.4-0.6s → +0.02 a +0.43s). La regla 2b de `composition.md` se reescribió entera: el cambio de escena va dentro de una ventana de silencio medida, no en `end + 1.0`, porque con breaks largos eso corta hasta 2.5s tarde y la escena nueva aparece con su narración ya empezada. El `end` sigue siendo válido para sincronizar apariciones dentro de una escena. Mismo criterio en el Paso 9 y 10 del SKILL, en el prompt del cron y en `voice.md`. La elisión del TTS quedó en la tabla de errores comunes de `voice.md`.
 - **Video narrado `2026-08-31-un-color-dos-mensajes`** — primero en modo **mecánica** y primero con sujeto **agenda** (rotación: los últimos eran datos/datos/concepto sobre oficio/producto/seguimiento). 82s, pilar educación, música `01-tech-modern` loopeada. Explica las dos reglas de la Agenda (el título clasifica el evento y vincula el contacto, el color activador enciende los mensajes) sin usar un solo número. Registrado en DB como GENERATED.

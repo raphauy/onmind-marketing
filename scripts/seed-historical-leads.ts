@@ -171,6 +171,7 @@ async function main() {
         data: {
           name: lead.name,
           phone: lead.phone ?? null,
+          phoneNormalized: (lead.phone ?? "").replace(/\D/g, "") || null,
           source: lead.source ?? "WEB",
           businessType: lead.businessType ?? null,
           status: lead.status,
@@ -197,6 +198,7 @@ async function main() {
         name: lead.name,
         email: lead.email,
         phone: lead.phone ?? null,
+        phoneNormalized: (lead.phone ?? "").replace(/\D/g, "") || null,
         source: lead.source ?? "WEB",
         businessType: lead.businessType ?? null,
         status: lead.status,

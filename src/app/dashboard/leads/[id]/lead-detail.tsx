@@ -27,6 +27,7 @@ import {
   Check,
   Trash2,
 } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -51,6 +52,10 @@ import {
   LeadStatusBadge,
 } from "@/components/lead-status-badge"
 import { followUpCopy } from "@/lib/leads-config"
+import {
+  BOT_ACTOR_NAME,
+  BOT_CONTACT_CHANNEL_LABEL,
+} from "@/lib/bot-lead"
 import {
   addNoteAction,
   changeOwnerAction,
@@ -319,6 +324,51 @@ function DataView({ lead }: { lead: Lead }) {
           )}
         </dd>
       </div>
+      <div className="pt-3 mt-1 border-t space-y-3">
+        <p className="text-xs font-medium text-muted-foreground">Calificación</p>
+        <div>
+          <dt className="text-muted-foreground text-xs">Cantidad de agentes</dt>
+          <dd>
+            {lead.agentCount ?? (
+              <span className="text-muted-foreground">Sin dato</span>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground text-xs">Herramienta actual</dt>
+          <dd>
+            {lead.currentTool || (
+              <span className="text-muted-foreground">Sin dato</span>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground text-xs">Instagram</dt>
+          <dd>
+            {lead.instagram || (
+              <span className="text-muted-foreground">Sin dato</span>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground text-xs">Email del primer admin</dt>
+          <dd>
+            {lead.firstAdminEmail || (
+              <span className="text-muted-foreground">Sin dato</span>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground text-xs">Canal del bot</dt>
+          <dd>
+            {lead.botContactChannel ? (
+              BOT_CONTACT_CHANNEL_LABEL[lead.botContactChannel]
+            ) : (
+              <span className="text-muted-foreground">Sin dato</span>
+            )}
+          </dd>
+        </div>
+      </div>
     </dl>
   )
 }
@@ -382,6 +432,63 @@ function DataForm({ lead, onDone }: { lead: Lead; onDone: () => void }) {
           rows={2}
           defaultValue={lead.businessType || ""}
         />
+      </div>
+      <div className="pt-3 mt-1 border-t space-y-3">
+        <p className="text-xs font-medium text-muted-foreground">Calificación</p>
+        <div className="space-y-1.5">
+          <Label htmlFor="agentCount">Cantidad de agentes</Label>
+          <Input
+            id="agentCount"
+            name="agentCount"
+            type="number"
+            min={0}
+            step={1}
+            defaultValue={lead.agentCount ?? ""}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="currentTool">Herramienta actual</Label>
+          <Input
+            id="currentTool"
+            name="currentTool"
+            defaultValue={lead.currentTool || ""}
+            placeholder="Excel, Tokko u otro CRM"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="instagram">Instagram</Label>
+          <Input
+            id="instagram"
+            name="instagram"
+            defaultValue={lead.instagram || ""}
+            placeholder="@inmobiliaria"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="firstAdminEmail">Email del primer admin</Label>
+          <Input
+            id="firstAdminEmail"
+            name="firstAdminEmail"
+            type="email"
+            defaultValue={lead.firstAdminEmail || ""}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="botContactChannel">Canal del bot</Label>
+          <Select
+            name="botContactChannel"
+            defaultValue={lead.botContactChannel ?? "__none__"}
+          >
+            <SelectTrigger id="botContactChannel" className="w-full cursor-pointer">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__none__">Sin dato</SelectItem>
+              <SelectItem value="WHATSAPP">WhatsApp</SelectItem>
+              <SelectItem value="EMAIL">Email</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
@@ -977,8 +1084,11 @@ function Timeline({
   return (
     <ul className="space-y-3">
       {activities.map((a) => (
-        <li key={a.id} className="border-l-2 border-muted pl-3 py-0.5">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <li
+          key={a.id}
+          className={`border-l-2 pl-3 py-0.5 ${a.byBot ? "border-teal-600" : "border-muted"}`}
+        >
+          <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
             <span className="uppercase tracking-wide">
               {a.type === "NOTE"
                 ? "Nota"
@@ -988,11 +1098,20 @@ function Timeline({
             </span>
             <span>·</span>
             <span>{a.createdAtLabel}</span>
-            {a.authorUser && (
+            {a.byBot ? (
               <>
                 <span>·</span>
-                <span>{a.authorUser.name || a.authorUser.email}</span>
+                <Badge variant="outline" className="border-teal-600 text-teal-800">
+                  {BOT_ACTOR_NAME}
+                </Badge>
               </>
+            ) : (
+              a.authorUser && (
+                <>
+                  <span>·</span>
+                  <span>{a.authorUser.name || a.authorUser.email}</span>
+                </>
+              )
             )}
           </div>
           <p className="text-sm mt-0.5 whitespace-pre-wrap">{a.message}</p>

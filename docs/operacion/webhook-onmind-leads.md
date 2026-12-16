@@ -168,3 +168,7 @@ curl -X POST https://marketing.onmindcrm.com/api/webhooks/onmind/leads \
 ```
 
 Se espera `200 OK` con `leadId` y `ownerUserId`. Verificar en `/dashboard/leads` que apareció con owner asignado y que llegó email a Raphael y Martín.
+
+## Ver también
+
+Cuando el lead se crea, onmind-marketing puede avisar al bot de ventas y el bot puede leer y actualizar el Kanban. Contrato: [`bot-vendedor-leads.md`](./bot-vendedor-leads.md).

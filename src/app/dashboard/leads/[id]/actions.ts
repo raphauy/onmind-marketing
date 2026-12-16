@@ -26,6 +26,7 @@ import {
 import { getRulesForUser } from "@/services/availability-service"
 import { BROCHURE_URL } from "@/lib/leads-config"
 import {
+  BotContactChannel,
   LeadSource,
   LeadStatus,
   MessageTemplateChannel,
@@ -34,6 +35,8 @@ import {
 
 const SUPERUSER_EMAIL = "rapha.uy@rapha.uy"
 
+const NONE_CHANNEL = "__none__"
+
 const updateLeadSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
@@ -41,6 +44,11 @@ const updateLeadSchema = z.object({
   phone: z.string().optional(),
   source: z.nativeEnum(LeadSource),
   businessType: z.string().optional(),
+  agentCount: z.string().optional(),
+  currentTool: z.string().optional(),
+  instagram: z.string().optional(),
+  firstAdminEmail: z.string().optional(),
+  botContactChannel: z.string().optional(),
 })
 
 export type UpdateLeadState = {
@@ -59,6 +67,11 @@ export async function updateLeadAction(
     phone: formData.get("phone") || undefined,
     source: formData.get("source"),
     businessType: formData.get("businessType") || undefined,
+    agentCount: formData.get("agentCount") || undefined,
+    currentTool: formData.get("currentTool") || undefined,
+    instagram: formData.get("instagram") || undefined,
+    firstAdminEmail: formData.get("firstAdminEmail") || undefined,
+    botContactChannel: formData.get("botContactChannel") || undefined,
   })
 
   if (!parsed.success) {
@@ -67,12 +80,52 @@ export async function updateLeadAction(
 
   const { id, ...rest } = parsed.data
 
+  let agentCount: number | null = null
+  if (rest.agentCount?.trim()) {
+    const parsedCount = Number(rest.agentCount)
+    if (
+      !Number.isInteger(parsedCount) ||
+      parsedCount < 0 ||
+      parsedCount > 100_000
+    ) {
+      return {
+        error: "La cantidad de agentes tiene que ser un entero entre 0 y 100000",
+      }
+    }
+    agentCount = parsedCount
+  }
+
+  let firstAdminEmail: string | null = null
+  if (rest.firstAdminEmail?.trim()) {
+    const parsedEmail = z.string().email().safeParse(rest.firstAdminEmail.trim())
+    if (!parsedEmail.success) {
+      return { error: "El email del primer admin es inválido" }
+    }
+    firstAdminEmail = parsedEmail.data
+  }
+
+  let botContactChannel: BotContactChannel | null = null
+  if (rest.botContactChannel && rest.botContactChannel !== NONE_CHANNEL) {
+    const parsedChannel = z
+      .nativeEnum(BotContactChannel)
+      .safeParse(rest.botContactChannel)
+    if (!parsedChannel.success) {
+      return { error: "El canal del bot es inválido" }
+    }
+    botContactChannel = parsedChannel.data
+  }
+
   await updateLead(id, {
     name: rest.name,
     email: rest.email,
     phone: rest.phone || null,
     source: rest.source,
     businessType: rest.businessType || null,
+    agentCount,
+    currentTool: rest.currentTool?.trim() || null,
+    instagram: rest.instagram?.trim() || null,
+    firstAdminEmail,
+    botContactChannel,
   })
 
   revalidatePath(`/dashboard/leads/${id}`)

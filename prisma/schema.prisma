@@ -240,7 +240,20 @@ model Lead {
   phone        String?
   status       LeadStatus @default(NEW)
   source       LeadSource @default(WEB)
-  businessType String? // Rubro / tipo de negocio (libre)
+  businessType String? // Rubro / tipo de negocio (libre). Lo reutiliza la calificación del bot.
+
+  // Calificación comercial. Opcional: la completa el bot de ventas o un humano
+  // desde el detalle. No bloquea el alta.
+  agentCount        Int? // Cantidad de agentes del negocio
+  currentTool       String? // CRM o herramienta que usan hoy
+  instagram         String? // Usuario o URL de Instagram
+  firstAdminEmail   String? // Email del primer admin de OnMind
+  botContactChannel BotContactChannel? // Canal por el que contactó el bot
+
+  // Solo dígitos del teléfono, para buscar sin depender del formato
+  // ("+598 99 123 456" y "59899123456" coinciden). Lo mantiene el service
+  // al crear o editar `phone`. No se escribe a mano.
+  phoneNormalized String?
 
   // Owner asignado (Raphael o Martín). Round-robin par/impar al crear, override manual.
   ownerUserId String?
@@ -271,6 +284,7 @@ model Lead {
   @@index([email])
   @@index([createdAt])
   @@index([ownerUserId])
+  @@index([phoneNormalized])
 }
 
 // LeadActivity: timeline de eventos del lead.
@@ -285,6 +299,10 @@ model LeadActivity {
 
   authorUserId String?
   authorUser   User?   @relation(fields: [authorUserId], references: [id])
+
+  // true cuando la registró el bot de ventas (Vendedor OnMind) y no una persona.
+  // En ese caso authorUserId queda null: el detalle muestra el nombre del bot.
+  byBot Boolean @default(false)
 
   createdAt DateTime @default(now())
 
@@ -306,6 +324,12 @@ enum LeadSource {
   WEB
   REFERRAL
   OTHER
+}
+
+// Canal por el que el bot de ventas contactó al lead. Null hasta que lo haga.
+enum BotContactChannel {
+  WHATSAPP
+  EMAIL
 }
 
 enum LeadActivityType {
